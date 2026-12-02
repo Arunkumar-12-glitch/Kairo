@@ -1,0 +1,71 @@
+name: Acme Foods (supply-chain demo)
+period: 24            # ticks per day (1 tick = 1 simulated hour)
+history_ticks: 336    # 14 days of history before the demo starts
+
+org:
+  - {id: acme,        name: Acme Foods,  parent: null}
+  - {id: procurement, name: Procurement, parent: acme}
+  - {id: operations,  name: Operations,  parent: acme}
+  - {id: production,  name: Production,  parent: operations}
+  - {id: sales,       name: Sales,       parent: acme}
+
+roles:
+  ceo:     [view, edit_params, approve_action, export, admin]
+  manager: [view, edit_params, approve_action]
+  analyst: [view]
+
+users:
+  - {id: ceo,       name: Casey (CEO),               password: demo, grants: [{role: ceo,     org: acme}]}
+  - {id: proc_mgr,  name: Priya (Procurement Mgr),   password: demo, grants: [{role: manager, org: procurement}]}
+  - {id: ops_mgr,   name: Omar (Operations Mgr),     password: demo, grants: [{role: manager, org: operations}]}
+  - {id: sales_mgr, name: Sam (Sales Mgr),           password: demo, grants: [{role: manager, org: sales}]}
+  - {id: sales_an,  name: Asha (Sales Analyst),      password: demo, grants: [{role: analyst, org: sales}]}
+
+# sim: intercept / noise_sd / season_amp are used by the simulator only.
+metrics:
+  - {id: supplier_delay,  name: Supplier delay,   unit: days,    org: procurement, sim: {intercept: 1.0,    noise_sd: 0.15}}
+  - {id: inbound_units,   name: Inbound units,    unit: units,   org: procurement, sim: {intercept: 500,    noise_sd: 8}}
+  - {id: line_speed,      name: Line speed,       unit: units/h, org: production,  sim: {intercept: 100,    noise_sd: 2}}
+  - {id: production_out,  name: Production output, unit: units,  org: production,  sim: {intercept: 400,    noise_sd: 8}}
+  - {id: stock_level,     name: Stock level,      unit: units,   org: operations,  sim: {intercept: 1220,   noise_sd: 15}}
+  - {id: marketing_spend, name: Marketing spend,  unit: USD,     org: sales,       sim: {intercept: 1000,   noise_sd: 40, season_amp: 150}}
+  - {id: web_traffic,     name: Web traffic,      unit: visits,  org: sales,       sim: {intercept: 2000,   noise_sd: 60}}
+  - {id: orders,          name: Orders,           unit: orders,  org: sales,       sim: {intercept: 246,    noise_sd: 3}}
+  - {id: revenue,         name: Revenue,          unit: USD,     org: sales,       value_per_unit: 1.0, sim: {intercept: 13530, noise_sd: 150}}
+  - {id: support_tickets, name: Support tickets,  unit: tickets, org: sales,       sim: {intercept: 15,     noise_sd: 1.2}}
+  - {id: energy_cost,     name: Energy cost,      unit: USD,     org: operations,  sim: {intercept: 50,     noise_sd: 2, season_amp: 10}}
+
+# coef is used by the simulator only. lag is [min, max] (or a single int).
+edges:
+  - {from: supplier_delay,  to: inbound_units,   lag: 2, coef: -40}
+  - {from: inbound_units,   to: stock_level,     lag: 3, coef: 1.2}
+  - {from: line_speed,      to: production_out,  lag: 1, coef: 4.0}
+  - {from: production_out,  to: stock_level,     lag: 1, coef: 0.8}
+  - {from: marketing_spend, to: web_traffic,     lag: 2, coef: 2.0}
+  - {from: web_traffic,     to: orders,          lag: 1, coef: 0.05}
+  - {from: stock_level,     to: orders,          lag: 2, coef: 0.12}
+  - {from: orders,          to: revenue,         lag: 1, coef: 55}
+  - {from: orders,          to: support_tickets, lag: 3, coef: 0.1}
+
+playbooks:
+  - id: supplier-delay
+    match: {root_metric: supplier_delay, direction: up}
+    action: "Expedite open purchase orders with the delayed supplier and switch to the backup supplier. {root_name} is {root_delta_pct}% above normal."
+    capability: approve_action
+  - id: line-slowdown
+    match: {root_metric: line_speed, direction: down}
+    action: "Dispatch maintenance to the production line. {root_name} is {root_delta_pct}% below normal."
+    capability: approve_action
+  - id: marketing-drop
+    match: {root_metric: marketing_spend, direction: down}
+    action: "Restore the campaign budget or confirm the cut was intended. {root_name} is {root_delta_pct}% below normal."
+    capability: approve_action
+  - id: generic
+    match: {}
+    action: "Investigate {root_name}: it moved {root_delta_pct}% from its normal level."
+    capability: approve_action
+
+scenarios:
+  supplier_delay:  {node: supplier_delay,  shift_sigma: 27}
+  line_jam:        {node: line_speed,      shift_sigma: -12}
+  marketing_cut:   {node: marketing_spend, shift_sigma: -8}
