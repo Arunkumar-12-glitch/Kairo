@@ -83,7 +83,7 @@ Hexagonal (ports and adapters) modular monolith. The core logic is independent o
 | Layer | Tools |
 |---|---|
 | Frontend | React, TypeScript, Vite, React Flow, shadcn/ui, Recharts |
-| Backend | Python 3.13, FastAPI, Server-Sent Events |
+| Backend | Python 3.12, FastAPI, Server-Sent Events |
 | ML / Data | pandas, statsmodels, River, DoWhy, NetworkX, PyOD |
 | Storage | DuckDB (time series), SQLite / Neon Postgres (metadata) |
 | LLM | Groq → Gemini Flash-Lite → template fallback |
@@ -115,7 +115,7 @@ kairo/
 ## Getting Started
 
 ### Prerequisites
-- Python 3.13 and [uv](https://docs.astral.sh/uv/)
+- Python 3.12 and [uv](https://docs.astral.sh/uv/)
 - Node.js 20+
 - A free Groq API key (optional; Kairo falls back to template explanations without it)
 
@@ -134,7 +134,7 @@ uv run pytest
 uv run python scripts/benchmark.py
 ```
 
-Current benchmark (100 synthetic faults with known causes): **98% top-1, 100% top-3, 0 false alarms in 50 normal runs, ~0.3 s per analysis.**
+Current benchmark (`--faults 100 --normal 50`, standard mode): **90% top-1 strict, 98% counting "originates at the faulty metric itself", 0 false alarms in 50 normal runs, ~25 ms per analysis.** `--hard` mode (near-simultaneous onsets, amplifying edges): 69% top-1 vs 54% for flat deviation ranking and 65% for earliest-onset; High/Medium confidence was always right, Low always wrong. Baselines are reported by the script.
 
 ### Frontend
 ```bash
