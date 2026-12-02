@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 GENESIS = "0" * 64
 
@@ -31,6 +31,12 @@ def _digest(prev: str, body: dict[str, Any]) -> str:
 @dataclass
 class AuditLog:
     entries: list[AuditEntry] = field(default_factory=list)
+    sink: Callable[[AuditEntry], None] | None = None   # durable copy, e.g. a database table
+
+    def restore(self, entries: list[AuditEntry]) -> int | None:
+        """Load previously persisted entries. Returns the first corrupted id, or None if intact."""
+        self.entries = list(entries)
+        return self.verify()
 
     def append(
         self,
@@ -55,6 +61,8 @@ class AuditLog:
             "payload": payload or {},
         }
         entry = AuditEntry(prev_hash=prev, hash=_digest(prev, body), **body)
+        if self.sink is not None:
+            self.sink(entry)  # write-ahead: if persisting fails, the entry is not recorded at all
         self.entries.append(entry)
         return entry
 
