@@ -18,6 +18,15 @@ class Event:
 # transform(event) -> payload to send, or None if this viewer must not see it
 Transform = Callable[[Event], Any | None]
 
+QUEUE_MAX = 1000
+
+
+def _offer(q: asyncio.Queue[Event], ev: Event) -> None:
+    """A slow client loses its oldest events instead of growing memory without bound."""
+    if q.full():
+        q.get_nowait()
+    q.put_nowait(ev)
+
 
 class EventBus:
     def __init__(self, buffer: int = 500) -> None:
@@ -30,14 +39,14 @@ class EventBus:
         self._next += 1
         self._buf.append(ev)
         for q, loop in list(self._subs):
-            loop.call_soon_threadsafe(q.put_nowait, ev)
+            loop.call_soon_threadsafe(_offer, q, ev)
         return ev
 
     def replay(self, after_id: int) -> list[Event]:
         return [e for e in self._buf if e.id > after_id]
 
     def subscribe(self) -> asyncio.Queue[Event]:
-        q: asyncio.Queue[Event] = asyncio.Queue()
+        q: asyncio.Queue[Event] = asyncio.Queue(maxsize=QUEUE_MAX)
         self._subs.append((q, asyncio.get_running_loop()))
         return q
 

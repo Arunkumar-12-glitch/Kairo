@@ -12,7 +12,7 @@ def client():
     sc = load_template()
     pl = Platform(sc, DuckDBStore(), sc.simulator(), settings=Settings(sla_ticks=500))
     pl.bootstrap()
-    with TestClient(create_app(pl, secret="t", tick_seconds=0, demo=True)) as c:
+    with TestClient(create_app(pl, secret="t"*32, tick_seconds=0, demo=True)) as c:
         yield c
 
 
