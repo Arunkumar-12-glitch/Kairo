@@ -1,0 +1,11 @@
+.git
+.claude
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.duckdb
+frontend/dist
+docs
+*.tmp
+.env

@@ -1,0 +1,18 @@
+# docker compose up --build   then open http://localhost:8000
+# Put KAIRO_SECRET (32+ random characters) in a .env file next to this one.
+services:
+  kairo:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      KAIRO_SECRET: ${KAIRO_SECRET:?set KAIRO_SECRET in .env}
+      # Public demo: keep the scenario buttons and the people list on the sign-in page.
+      KAIRO_DEMO: ${KAIRO_DEMO:-true}
+      KAIRO_UPLOADS: ${KAIRO_UPLOADS:-true}
+    volumes:
+      - kairo-data:/data
+    restart: unless-stopped
+
+volumes:
+  kairo-data:
