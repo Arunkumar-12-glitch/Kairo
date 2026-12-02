@@ -12,6 +12,7 @@ from typing import Iterable
 
 import duckdb
 import numpy as np
+import pandas as pd
 
 from kairo.core.audit import AuditEntry
 
@@ -33,8 +34,14 @@ class DuckDBStore:
         rows = [r for r in readings if not np.isnan(r[2])]
         if not rows:
             return
+        # One bulk insert from a frame: DuckDB's executemany binds row by row and is ~100x slower.
+        batch = pd.DataFrame(rows, columns=["metric_id", "ts", "value"]).astype({"ts": "int64", "value": "float64"})
         with self._lock:
-            self._con.executemany("INSERT INTO readings VALUES (?, ?, ?)", rows)
+            self._con.register("_batch", batch)
+            try:
+                self._con.execute("INSERT INTO readings SELECT metric_id, ts, value FROM _batch")
+            finally:
+                self._con.unregister("_batch")
 
     def latest_tick(self) -> int | None:
         with self._lock:
