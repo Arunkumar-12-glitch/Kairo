@@ -1,0 +1,111 @@
+import { useEffect, useMemo, useState } from 'react'
+import { api, getToken, setToken, type Me } from './api'
+import { useKairo } from './useKairo'
+import { focusOf, fmtValue } from './format'
+import { Login } from './components/Login'
+import { TopBar } from './components/TopBar'
+import { LaneGraph } from './components/LaneGraph'
+import { IncidentPanel } from './components/IncidentPanel'
+import { AuditView } from './components/AuditView'
+import { Sparkline } from './components/Sparkline'
+
+export default function App() {
+  const [token, setTok] = useState<string | null>(getToken())
+  const [me, setMe] = useState<Me | null>(null)
+
+  useEffect(() => {
+    if (!token || me) return
+    api.me().then(setMe).catch(() => {
+      setToken(null)
+      setTok(null)
+    })
+  }, [token, me])
+
+  const signIn = (t: string, m: Me) => {
+    setToken(t)
+    setTok(t)
+    setMe(m)
+  }
+  const signOut = () => {
+    setToken(null)
+    setTok(null)
+    setMe(null)
+  }
+
+  if (!token) return <Login onSignedIn={signIn} />
+  if (!me) return <div className="boot" aria-busy="true" />
+  return <Workspace key={token} token={token} me={me} onSwitch={signIn} onSignOut={signOut} />
+}
+
+function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; onSwitch: (t: string, m: Me) => void; onSignOut: () => void }) {
+  const live = useKairo(token)
+  const [view, setView] = useState<'monitor' | 'audit'>('monitor')
+  const [incidentId, setIncidentId] = useState<string | null>(null)
+  const [metricId, setMetricId] = useState<string | null>(null)
+
+  const canAudit = !me.acting_as && me.scopes.some((s) => s.capabilities.includes('export'))
+  const active = live.incidents.filter((i) => i.status !== 'resolved')
+  const current = live.incidents.find((i) => i.id === incidentId) ?? active[0] ?? null
+  const focus = useMemo(() => focusOf(current, live.graph), [current, live.graph])
+
+  async function viewAs(userId: string | null) {
+    const r = userId ? await api.viewAs(userId) : await api.endViewAs()
+    onSwitch(r.token, r.me)
+  }
+
+  const selected = live.graph?.nodes.find((n) => n.id === metricId) ?? null
+
+  return (
+    <div className="app">
+      <TopBar me={me} view={view} onView={setView} canAudit={canAudit} connected={live.connected} onViewAs={viewAs} onSignOut={onSignOut} />
+      {view === 'audit' && canAudit ? (
+        <AuditView />
+      ) : (
+        <div className="workspace">
+          <main className="canvas" aria-label="Metric map">
+            {live.graph ? (
+              live.graph.nodes.length ? (
+                <LaneGraph
+                  graph={live.graph}
+                  org={live.org}
+                  values={live.values}
+                  history={live.history}
+                  focus={focus}
+                  selected={metricId}
+                  onSelect={setMetricId}
+                />
+              ) : (
+                <p className="canvas__empty">No metrics are assigned to your part of the organisation yet.</p>
+              )
+            ) : (
+              <p className="canvas__empty" aria-busy="true">Loading the metric map…</p>
+            )}
+            {selected && (
+              <div className="detail" role="dialog" aria-label={`${selected.name} detail`}>
+                <div className="detail__head">
+                  <span className="detail__name">{selected.name}</span>
+                  <span className="detail__owner">{selected.org_name}</span>
+                  <button className="detail__close" aria-label="Close" onClick={() => setMetricId(null)}>×</button>
+                </div>
+                <div className="detail__value">
+                  {fmtValue(live.values[selected.id], selected.unit)} <span className="metric__unit">{selected.unit !== 'USD' && selected.unit}</span>
+                </div>
+                <Sparkline values={live.history[selected.id] ?? []} width={288} height={72} className="detail__spark" />
+                <p className="detail__caption">Last {live.history[selected.id]?.length ?? 0} readings</p>
+              </div>
+            )}
+          </main>
+          <IncidentPanel
+            incidents={live.incidents}
+            selectedId={current?.id ?? null}
+            onSelect={setIncidentId}
+            tick={live.tick}
+            readOnly={!!me.acting_as}
+            onUpdated={live.upsert}
+            canSimulate={me.is_admin && !me.acting_as}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
