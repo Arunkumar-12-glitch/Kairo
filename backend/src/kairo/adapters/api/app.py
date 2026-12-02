@@ -139,7 +139,19 @@ def create_app(platform: Platform | None = None, *, secret: str | None = None, t
 
     @app.get("/org")
     def org(p: Principal = Depends(principal)) -> list[dict[str, Any]]:
-        return [{"id": n.id, "name": n.name, "parent": n.parent_id} for n in pl.tree.nodes()]
+        # Each unit's lead: the person who can approve actions there, else the lead of the nearest parent unit.
+        direct = {g.org_node_id: {"id": u.id, "name": u.name} for u in pl.sc.users for g in u.grants
+                  if Capability.APPROVE_ACTION in g.role.capabilities}
+        nodes = {n.id: n for n in pl.tree.nodes()}
+
+        def lead(nid: str | None) -> dict[str, str] | None:
+            while nid is not None:
+                if nid in direct:
+                    return direct[nid]
+                nid = nodes[nid].parent_id
+            return None
+
+        return [{"id": n.id, "name": n.name, "parent": n.parent_id, "lead": lead(n.id)} for n in nodes.values()]
 
     @app.get("/users")
     def users(p: Principal = Depends(principal)) -> list[dict[str, str]]:
