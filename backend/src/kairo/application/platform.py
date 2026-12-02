@@ -310,6 +310,22 @@ class Platform:
         self._audit(p.real.id, "view_as.start", "user", target.id, {}, acting_as=target)
         return Principal(p.real, target)
 
+    def compare_views(self, p: Principal, incident_id: str) -> list[dict[str, Any]]:
+        """The same incident as every account would see it, side by side. Admin only, and audited."""
+        if p.acting_as is not None or not has_capability_anywhere(p.real, Capability.ADMIN):
+            raise PermissionDenied("admin only")
+        inc = self.incidents.get(incident_id)
+        if inc is None or inc.explanation is None:
+            raise NotFound(incident_id)
+        self._audit(p.real.id, "view_as.compare", "incident", incident_id, {})
+        return [{
+            "user": {"id": u.id, "name": u.name},
+            "visible": self._can_see(u, inc),
+            "incident": self.incident_view(inc, u) if self._can_see(u, inc) else None,
+            "can_act": self._can_see(u, inc) and inc.owner is not None and can(
+                u, Capability.APPROVE_ACTION, self._focus_node(inc), self.tree),
+        } for u in self.sc.users]
+
     def end_view_as(self, p: Principal) -> Principal:
         if p.acting_as is not None:
             self._audit(p.real.id, "view_as.end", "user", p.acting_as.id, {}, acting_as=p.acting_as)
@@ -339,6 +355,67 @@ class Platform:
         if p.acting_as is not None or not can(p.real, Capability.EXPORT, self.tree.nodes()[0].id, self.tree):
             raise PermissionDenied("export capability required")
         return [e.__dict__ for e in self.audit.entries]
+
+    # ------------------------------------------------- people and clients
+    def _open_incidents(self) -> list[Incident]:
+        return [i for i in self.incidents.values() if i.status != IncidentStatus.RESOLVED and i.explanation]
+
+    def clients_view(self, p: Principal) -> dict[str, Any]:
+        """Customer accounts in scope: revenue over the last two days and anything putting them at risk."""
+        u = p.effective
+        emp = {e.id: e.name for e in self.sc.employees}
+        day = self.tick // self.sc.period + 1
+        rev_id = "revenue" if "revenue" in self.graph.metrics and self._visible_metric(u, "revenue") else None
+        rev = (self.store.window([rev_id], max(0, self.tick - 2 * self.sc.period + 1), self.tick)[rev_id]
+               if rev_id else None)
+        out = []
+        for c in self.sc.clients:
+            if not in_scope(u, c.org_node_id, self.tree):
+                continue
+            risk = next((i for i in self._open_incidents()
+                         if any(self.tree.contains(c.org_node_id, self.graph.metrics[m].org_node_id)
+                                for m in i.metric_ids)), None)
+            days_left = c.renewal_day - day if c.renewal_day is not None else None
+            row: dict[str, Any] = {
+                "id": c.id, "name": c.name, "segment": c.segment, "region": c.region, "since": c.since,
+                "share_pct": round(100 * c.share, 1),
+                "account_manager": ({"id": c.account_manager_id, "name": emp[c.account_manager_id]}
+                                    if c.account_manager_id in emp else None),
+                "renewal_in_days": days_left if days_left is not None and days_left >= 0 else None,
+                "status": "at_risk" if risk else "renewal" if days_left is not None and 0 <= days_left <= 3
+                          else "healthy",
+                "risk": (f"Affected by the open {self.graph.metrics[risk.explanation.target_id].name.lower()} problem"
+                         if risk and risk.explanation else None),
+            }
+            if rev is not None:
+                # Accounts do not move in lockstep: each gets its own slow, deterministic ordering rhythm
+                # on top of its share of company revenue.
+                phase = sum(map(ord, c.id)) % 97
+                t0 = self.tick - len(rev) + 1
+                series = [None if np.isnan(v) else
+                          round(float(v) * c.share * (1 + 0.05 * np.sin((t0 + k + phase) / (9 + phase % 7))), 2)
+                          for k, v in enumerate(rev)]
+                half = self.sc.period
+                last = [v for v in series[-half:] if v is not None]
+                prev = [v for v in series[:-half] if v is not None]
+                row["revenue_24h"] = round(sum(last), 2)
+                row["change_pct"] = round(100 * (sum(last) / sum(prev) - 1), 1) if prev and sum(prev) else None
+                row["trend"] = series
+            out.append(row)
+        return {"clients": out, "hidden": len(self.sc.clients) - len(out)}
+
+    def users_view(self, p: Principal) -> list[dict[str, Any]]:
+        """Admin view of sign-in accounts and exactly what each one can see and do."""
+        if not has_capability_anywhere(p.real, Capability.ADMIN):
+            raise PermissionDenied("admin only")
+        emp = {e.user_id: e for e in self.sc.employees if e.user_id}
+        return [{
+            "id": x.id, "name": x.name,
+            "employee": ({"id": emp[x.id].id, "name": emp[x.id].name, "title": emp[x.id].title}
+                         if x.id in emp else None),
+            "grants": [{"role": g.role.name, "org_node": g.org_node_id, "org_name": self.tree.get(g.org_node_id).name,
+                        "capabilities": sorted(c.value for c in g.role.capabilities)} for g in x.grants],
+        } for x in self.sc.users]
 
     # ---------------------------------------------------------------- views
     def incident_view(self, inc: Incident, viewer: User) -> dict[str, Any]:

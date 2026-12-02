@@ -21,6 +21,35 @@ users:
   - {id: sales_mgr, name: Sam (Sales Mgr),           password: demo, grants: [{role: manager, org: sales}]}
   - {id: sales_an,  name: Asha (Sales Analyst),      password: demo, grants: [{role: analyst, org: sales}]}
 
+# The people who work in each unit. `user` links an employee to a sign-in account; `manager` is who
+# they report to. Status is one of active, on_leave or remote.
+employees:
+  - {id: e_casey,  name: Casey Morgan,  title: Chief executive,        org: acme,        user: ceo,                  status: active,   location: Head office, joined: 2016}
+  - {id: e_dev,    name: Dev Patel,     title: Finance lead,           org: acme,        manager: e_casey,           status: active,   location: Head office, joined: 2019}
+  - {id: e_priya,  name: Priya Raman,   title: Procurement manager,    org: procurement, user: proc_mgr, manager: e_casey, status: active, location: Head office, joined: 2018}
+  - {id: e_tom,    name: Tom Becker,    title: Buyer,                  org: procurement, manager: e_priya,           status: active,   location: Head office, joined: 2021}
+  - {id: e_mei,    name: Mei Lin,       title: Supplier analyst,       org: procurement, manager: e_priya,           status: on_leave, location: Head office, joined: 2022}
+  - {id: e_omar,   name: Omar Haddad,   title: Operations manager,     org: operations,  user: ops_mgr, manager: e_casey, status: active, location: Plant 1, joined: 2017}
+  - {id: e_grace,  name: Grace Kim,     title: Warehouse lead,         org: operations,  manager: e_omar,            status: active,   location: Warehouse, joined: 2020}
+  - {id: e_luis,   name: Luis Moreno,   title: Line supervisor,        org: production,  manager: e_omar,            status: active,   location: Plant 1, joined: 2015}
+  - {id: e_ana,    name: Ana Silva,     title: Maintenance engineer,   org: production,  manager: e_luis,            status: active,   location: Plant 1, joined: 2021}
+  - {id: e_ravi,   name: Ravi Kumar,    title: Shift lead,             org: production,  manager: e_luis,            status: active,   location: Plant 1, joined: 2023}
+  - {id: e_sam,    name: Sam Carter,    title: Sales manager,          org: sales,       user: sales_mgr, manager: e_casey, status: active, location: Head office, joined: 2018}
+  - {id: e_asha,   name: Asha Nair,     title: Sales analyst,          org: sales,       user: sales_an, manager: e_sam, status: remote,  location: Remote, joined: 2023}
+  - {id: e_jon,    name: Jon Price,     title: Account manager,        org: sales,       manager: e_sam,             status: active,   location: Head office, joined: 2020}
+  - {id: e_zoe,    name: Zoe Clarke,    title: Account manager,        org: sales,       manager: e_sam,             status: active,   location: Head office, joined: 2022}
+  - {id: e_kofi,   name: Kofi Mensah,   title: Support lead,           org: sales,       manager: e_sam,             status: active,   location: Remote, joined: 2021}
+
+# Customer accounts. `share` is the account's usual share of revenue; `renewal_day` is the business day
+# its contract comes up for renewal.
+clients:
+  - {id: c_freshmart, name: FreshMart,        segment: Grocery chain,  region: North,    org: sales, account_manager: e_jon, share: 0.22, since: 2017, renewal_day: 18}
+  - {id: c_harbor,    name: Harbor Foods,     segment: Wholesale,      region: Coast,    org: sales, account_manager: e_zoe, share: 0.17, since: 2019, renewal_day: 40}
+  - {id: c_basket,    name: Daily Basket,     segment: Online grocer,  region: National, org: sales, account_manager: e_sam, share: 0.15, since: 2021, renewal_day: 33}
+  - {id: c_greenleaf, name: GreenLeaf Cafés,  segment: Food service,   region: City,     org: sales, account_manager: e_jon, share: 0.12, since: 2020, renewal_day: 27}
+  - {id: c_northwind, name: Northwind Retail, segment: Retail,         region: North,    org: sales, account_manager: e_zoe, share: 0.10, since: 2018, renewal_day: 16}
+  - {id: c_sunrise,   name: Sunrise Schools,  segment: Institutional,  region: South,    org: sales, account_manager: e_jon, share: 0.08, since: 2022, renewal_day: 60}
+
 # sim: intercept / noise_sd / season_amp are used by the simulator only.
 metrics:
   - {id: supplier_delay,  name: Supplier delay,   unit: days,    org: procurement, sim: {intercept: 1.0,    noise_sd: 0.15}}

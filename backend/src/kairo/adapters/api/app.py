@@ -154,10 +154,13 @@ def create_app(platform: Platform | None = None, *, secret: str | None = None, t
         return [{"id": n.id, "name": n.name, "parent": n.parent_id, "lead": lead(n.id)} for n in nodes.values()]
 
     @app.get("/users")
-    def users(p: Principal = Depends(principal)) -> list[dict[str, str]]:
-        if not has_capability_anywhere(p.real, Capability.ADMIN):
-            raise PermissionDenied("admin only")
-        return [{"id": u.id, "name": u.name} for u in pl.sc.users]
+    def users(p: Principal = Depends(principal)) -> list[dict[str, Any]]:
+        return pl.users_view(p)
+
+    @app.get("/clients")
+    def clients(p: Principal = Depends(principal)) -> dict[str, Any]:
+        with lock:
+            return pl.clients_view(p)
 
     # ---- reads --------------------------------------------------------------
     @app.get("/graph")
@@ -174,6 +177,11 @@ def create_app(platform: Platform | None = None, *, secret: str | None = None, t
     def incidents(status: str | None = None, p: Principal = Depends(principal)) -> list[dict[str, Any]]:
         with lock:
             return pl.list_incidents(p, status)
+
+    @app.get("/incidents/{incident_id}/compare")
+    def compare(incident_id: str, p: Principal = Depends(principal)) -> list[dict[str, Any]]:
+        with lock:
+            return pl.compare_views(p, incident_id)
 
     @app.get("/incidents/{incident_id}")
     def incident(incident_id: str, p: Principal = Depends(principal)) -> dict[str, Any]:
