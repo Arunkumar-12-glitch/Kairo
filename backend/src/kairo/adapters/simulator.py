@@ -82,5 +82,10 @@ class Simulator:
         return out
 
     def values_at(self, tick: int) -> dict[str, float]:
+        if tick >= self.horizon:
+            # A long-running demo outlives any fixed horizon. Regenerating with a longer one keeps every
+            # earlier value: each node draws from its own stream, so the first T draws are the same.
+            self.horizon = max(2 * self.horizon, tick + 1)
+            self._cache = None
         s = self.series()
         return {k: float(v[tick]) for k, v in s.items()}
