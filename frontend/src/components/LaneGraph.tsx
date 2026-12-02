@@ -15,15 +15,18 @@ import {
 import type { Graph, GraphNode, OrgNode } from '../api'
 import { NODE_H, NODE_W, layoutLanes } from '../layout'
 import { fmtPct, fmtUnit, fmtValue, type Focus } from '../format'
+import { firstName, hueFor } from '../people'
+import type { Baseline } from '../useKairo'
+import { Avatar } from './Avatar'
 import { Sparkline } from './Sparkline'
 
 type MetricState = 'normal' | 'root' | 'ripple' | 'context'
-type MetricData = { node: GraphNode; value?: number; history: number[]; state: MetricState; delta?: number; selected: boolean }
-type LaneData = { name: string; count: number; width: number; height: number; odd: boolean }
+type MetricData = { node: GraphNode; value?: number; history: number[]; baseline?: Baseline; state: MetricState; delta?: number; selected: boolean }
+type LaneData = { name: string; count: number; width: number; height: number; odd: boolean; hue: string; lead: string | null }
 type HiddenData = { units: string[]; count: number; width: number }
 
 const MetricNode = memo(function MetricNode({ data }: NodeProps<Node<MetricData>>) {
-  const { node, value, history, state, delta, selected } = data
+  const { node, value, history, baseline, state, delta, selected } = data
   return (
     <div className={`metric metric--${state}${selected ? ' metric--selected' : ''}`} style={{ width: NODE_W, height: NODE_H }}>
       <Handle type="target" position={Position.Left} className="handle" isConnectable={false} />
@@ -33,7 +36,7 @@ const MetricNode = memo(function MetricNode({ data }: NodeProps<Node<MetricData>
           {fmtValue(value, node.unit)}
           {fmtUnit(node.unit) && <span className="metric__unit"> {fmtUnit(node.unit)}</span>}
         </span>
-        <Sparkline values={history} className="metric__spark" />
+        <Sparkline values={history} baseline={baseline} className="metric__spark" />
       </div>
       {(delta !== undefined || state === 'root') && (
         <div className="metric__flag">
@@ -49,8 +52,14 @@ function LaneNode({ data }: NodeProps<Node<LaneData>>) {
   return (
     <div className={`lane${data.odd ? ' lane--odd' : ''}`} style={{ width: data.width, height: data.height }}>
       <div className="lane__label" style={{ left: BLEED + 24 }}>
+        <span className="lane__swatch" style={{ background: data.hue }} aria-hidden />
         <span className="lane__name">{data.name}</span>
-        <span className="lane__count">{data.count} {data.count === 1 ? 'metric' : 'metrics'}</span>
+        {data.lead && (
+          <span className="lane__lead">
+            <Avatar name={data.lead} hue={data.hue} size={18} />
+            {firstName(data.lead)}
+          </span>
+        )}
       </div>
     </div>
   )
@@ -84,12 +93,13 @@ type Props = {
   org: OrgNode[]
   values: Record<string, number>
   history: Record<string, number[]>
+  baseline: Record<string, Baseline>
   focus: Focus
   selected: string | null
   onSelect: (id: string | null) => void
 }
 
-function Inner({ graph, org, values, history, focus, selected, onSelect }: Props) {
+function Inner({ graph, org, values, history, baseline, focus, selected, onSelect }: Props) {
   const layout = useMemo(() => layoutLanes(graph, org), [graph, org])
   const { fitView } = useReactFlow()
   const measured = useNodesInitialized()
@@ -117,7 +127,15 @@ function Inner({ graph, org, values, history, focus, selected, onSelect }: Props
       id: `lane:${l.id}`,
       type: 'lane',
       position: { x: -BLEED, y: l.y },
-      data: { name: l.name, count: graph.nodes.filter((n) => n.org_node === l.id).length, width: layout.width + 2 * BLEED, height: l.height, odd: i % 2 === 1 },
+      data: {
+        name: l.name,
+        count: graph.nodes.filter((n) => n.org_node === l.id).length,
+        width: layout.width + 2 * BLEED,
+        height: l.height,
+        odd: i % 2 === 1,
+        hue: hueFor(l.id, org),
+        lead: org.find((o) => o.id === l.id)?.lead?.name ?? null,
+      },
       draggable: false,
       selectable: false,
       zIndex: -1,
@@ -141,12 +159,12 @@ function Inner({ graph, org, values, history, focus, selected, onSelect }: Props
         id: n.id,
         type: 'metric',
         position: layout.pos[n.id],
-        data: { node: n, value: values[n.id], history: history[n.id] ?? [], state, delta, selected: selected === n.id },
+        data: { node: n, value: values[n.id], history: history[n.id] ?? [], baseline: baseline[n.id], state, delta, selected: selected === n.id },
         draggable: false,
       })
     }
     return out.map((n) => (dims[n.id] ? { ...n, measured: dims[n.id] } : n))
-  }, [layout, graph, values, history, focus, hasFocus, selected, dims])
+  }, [layout, graph, org, values, history, baseline, focus, hasFocus, selected, dims])
 
   const edges = useMemo<Edge[]>(
     () =>

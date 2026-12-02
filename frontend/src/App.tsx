@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, getToken, setToken, type Me } from './api'
 import { useKairo } from './useKairo'
-import { focusOf, fmtValue } from './format'
+import { focusOf, fmtUnit, fmtValue } from './format'
 import { Login } from './components/Login'
-import { TopBar } from './components/TopBar'
+import { TopBar, type View } from './components/TopBar'
 import { LaneGraph } from './components/LaneGraph'
 import { IncidentPanel } from './components/IncidentPanel'
 import { AuditView } from './components/AuditView'
+import { Overview } from './components/Overview'
 import { Sparkline } from './components/Sparkline'
 
 export default function App() {
@@ -39,7 +40,7 @@ export default function App() {
 
 function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; onSwitch: (t: string, m: Me) => void; onSignOut: () => void }) {
   const live = useKairo(token)
-  const [view, setView] = useState<'monitor' | 'audit'>('monitor')
+  const [view, setView] = useState<View>('overview')
   const [incidentId, setIncidentId] = useState<string | null>(null)
   const [metricId, setMetricId] = useState<string | null>(null)
 
@@ -57,12 +58,30 @@ function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; 
 
   return (
     <div className="app">
-      <TopBar me={me} view={view} onView={setView} canAudit={canAudit} connected={live.connected} onViewAs={viewAs} onSignOut={onSignOut} />
+      <TopBar
+        me={me}
+        view={view}
+        onView={setView}
+        canAudit={canAudit}
+        connected={live.connected}
+        tick={live.tick}
+        onViewAs={viewAs}
+        onSignOut={onSignOut}
+      />
       {view === 'audit' && canAudit ? (
         <AuditView />
+      ) : view === 'overview' ? (
+        <Overview
+          me={me}
+          live={live}
+          onReview={(id) => {
+            setIncidentId(id)
+            setView('map')
+          }}
+        />
       ) : (
         <div className="workspace">
-          <main className="canvas" aria-label="Metric map">
+          <main className="canvas" aria-label="Cause map">
             {live.graph ? (
               live.graph.nodes.length ? (
                 <LaneGraph
@@ -70,6 +89,7 @@ function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; 
                   org={live.org}
                   values={live.values}
                   history={live.history}
+                  baseline={live.baseline}
                   focus={focus}
                   selected={metricId}
                   onSelect={setMetricId}
@@ -78,7 +98,7 @@ function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; 
                 <p className="canvas__empty">No metrics are assigned to your part of the organisation yet.</p>
               )
             ) : (
-              <p className="canvas__empty" aria-busy="true">Loading the metric map…</p>
+              <p className="canvas__empty" aria-busy="true">Loading the cause map…</p>
             )}
             {selected && (
               <div className="detail" role="dialog" aria-label={`${selected.name} detail`}>
@@ -88,10 +108,13 @@ function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; 
                   <button className="detail__close" aria-label="Close" onClick={() => setMetricId(null)}>×</button>
                 </div>
                 <div className="detail__value">
-                  {fmtValue(live.values[selected.id], selected.unit)} <span className="metric__unit">{selected.unit !== 'USD' && selected.unit}</span>
+                  {fmtValue(live.values[selected.id], selected.unit)} <span className="metric__unit">{fmtUnit(selected.unit)}</span>
                 </div>
-                <Sparkline values={live.history[selected.id] ?? []} width={288} height={72} className="detail__spark" />
-                <p className="detail__caption">Last {live.history[selected.id]?.length ?? 0} readings</p>
+                <Sparkline values={live.history[selected.id] ?? []} baseline={live.baseline[selected.id]} width={288} height={72} className="detail__spark" />
+                <p className="detail__caption">
+                  Last {live.history[selected.id]?.length ?? 0} hours
+                  {live.baseline[selected.id] && <>. Normal is about {fmtValue(live.baseline[selected.id].normal, selected.unit)}</>}
+                </p>
               </div>
             )}
           </main>

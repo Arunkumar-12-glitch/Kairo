@@ -2,7 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, eventsUrl, type Graph, type Incident, type OrgNode, type Snapshot } from './api'
 
-const HISTORY = 60
+const LOAD = 168 // one business week of hourly readings, used to learn each metric's normal level
+const KEEP = 48 // two business days are drawn
+
+/** A metric's normal level and its usual hour-to-hour spread, learned once from the loaded history. */
+export type Baseline = { normal: number; spread: number }
 
 export type Live = {
   graph: Graph | null
@@ -10,9 +14,21 @@ export type Live = {
   tick: number
   values: Record<string, number>
   history: Record<string, number[]>
+  baseline: Record<string, Baseline>
   incidents: Incident[]
   connected: boolean
   upsert: (inc: Incident) => void
+}
+
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b)
+  const m = s.length >> 1
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
+function learn(xs: number[]): Baseline {
+  const normal = median(xs)
+  return { normal, spread: 1.4826 * median(xs.map((x) => Math.abs(x - normal))) }
 }
 
 export function useKairo(token: string): Live {
@@ -21,6 +37,7 @@ export function useKairo(token: string): Live {
   const [tick, setTick] = useState(-1)
   const [values, setValues] = useState<Record<string, number>>({})
   const [history, setHistory] = useState<Record<string, number[]>>({})
+  const [baseline, setBaseline] = useState<Record<string, Baseline>>({})
   const [incidents, setIncidents] = useState<Record<string, Incident>>({})
   const [connected, setConnected] = useState(false)
   const lastTick = useRef(-1)
@@ -34,15 +51,20 @@ export function useKairo(token: string): Live {
       if (cancelled) return
       setGraph(g)
       setOrg(o)
-      const series = await Promise.all(g.nodes.map((n) => api.series(n.id, HISTORY).catch(() => null)))
+      const series = await Promise.all(g.nodes.map((n) => api.series(n.id, LOAD).catch(() => null)))
       if (cancelled) return
       const h: Record<string, number[]> = {}
+      const b: Record<string, Baseline> = {}
       series.forEach((s, i) => {
-        if (s) h[g.nodes[i].id] = s.values.filter((v): v is number => v !== null)
+        if (!s) return
+        const xs = s.values.filter((v): v is number => v !== null)
+        if (xs.length) b[g.nodes[i].id] = learn(xs)
+        h[g.nodes[i].id] = xs.slice(-KEEP)
       })
+      setBaseline(b)
       setHistory((prev) => {
         // keep anything the stream already appended while history was loading
-        for (const [k, v] of Object.entries(prev)) if (h[k]) h[k] = [...h[k], ...v].slice(-HISTORY)
+        for (const [k, v] of Object.entries(prev)) if (h[k]) h[k] = [...h[k], ...v].slice(-KEEP)
         return h
       })
     })
@@ -61,7 +83,7 @@ export function useKairo(token: string): Live {
       lastTick.current = t
       setHistory((h) => {
         const next = { ...h }
-        for (const [k, v] of Object.entries(vals)) next[k] = [...(h[k] ?? []), v].slice(-HISTORY)
+        for (const [k, v] of Object.entries(vals)) next[k] = [...(h[k] ?? []), v].slice(-KEEP)
         return next
       })
     }
@@ -85,5 +107,5 @@ export function useKairo(token: string): Live {
   }, [token, upsert])
 
   const list = Object.values(incidents).sort((a, b) => b.opened_tick - a.opened_tick)
-  return { graph, org, tick, values, history, incidents: list, connected, upsert }
+  return { graph, org, tick, values, history, baseline, incidents: list, connected, upsert }
 }

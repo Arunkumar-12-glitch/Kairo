@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Me } from '../api'
+import { businessClock } from '../format'
+import { firstName, titleOf } from '../people'
 
-type View = 'monitor' | 'audit'
+export type View = 'overview' | 'map' | 'audit'
 
 type Props = {
   me: Me
@@ -9,6 +11,7 @@ type Props = {
   onView: (v: View) => void
   canAudit: boolean
   connected: boolean
+  tick: number
   onViewAs: (userId: string | null) => void
   onSignOut: () => void
 }
@@ -19,7 +22,13 @@ const SCENARIO_LABEL: Record<string, string> = {
   marketing_cut: 'Marketing budget cut',
 }
 
-export function TopBar({ me, view, onView, canAudit, connected, onViewAs, onSignOut }: Props) {
+const TABS: { id: View; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'map', label: 'Cause map' },
+  { id: 'audit', label: 'Audit log' },
+]
+
+export function TopBar({ me, view, onView, canAudit, connected, tick, onViewAs, onSignOut }: Props) {
   const [users, setUsers] = useState<{ id: string; name: string }[]>([])
   const [scenarios, setScenarios] = useState<string[]>([])
   const [simOpen, setSimOpen] = useState(false)
@@ -70,21 +79,21 @@ export function TopBar({ me, view, onView, canAudit, connected, onViewAs, onSign
           <span className="brand__name">Kairo</span>
         </div>
 
-        {canAudit && (
-          <nav className="tabs" aria-label="Main">
-            <button className={`tab${view === 'monitor' ? ' is-current' : ''}`} aria-current={view === 'monitor'} onClick={() => onView('monitor')}>
-              Monitor
+        <nav className="tabs" aria-label="Main">
+          {TABS.filter((t) => t.id !== 'audit' || canAudit).map((t) => (
+            <button key={t.id} className={`tab${view === t.id ? ' is-current' : ''}`} aria-current={view === t.id ? 'page' : undefined} onClick={() => onView(t.id)}>
+              {t.label}
             </button>
-            <button className={`tab${view === 'audit' ? ' is-current' : ''}`} aria-current={view === 'audit'} onClick={() => onView('audit')}>
-              Audit log
-            </button>
-          </nav>
-        )}
+          ))}
+        </nav>
 
         <div className="topbar__right">
-          <span className={`live${connected ? '' : ' live--off'}`} title={connected ? 'Receiving live data' : 'Reconnecting'}>
+          <span
+            className={`live${connected ? '' : ' live--off'}`}
+            title={connected ? 'Live demo data: one business hour passes every second' : 'Reconnecting to live data'}
+          >
             <span className="live__dot" aria-hidden />
-            {connected ? 'Live' : 'Reconnecting'}
+            {connected ? (tick >= 0 ? businessClock(tick).label : 'Live') : 'Reconnecting'}
           </span>
 
           {admin && scenarios.length > 0 && (
@@ -125,7 +134,9 @@ export function TopBar({ me, view, onView, canAudit, connected, onViewAs, onSign
           )}
 
           <div className="user">
-            <span className="user__name">{me.name}</span>
+            <span className="user__name">
+              {firstName(me.name)} <span className="user__title">{titleOf(me.name)}</span>
+            </span>
             <button className="link" onClick={onSignOut}>Sign out</button>
           </div>
         </div>

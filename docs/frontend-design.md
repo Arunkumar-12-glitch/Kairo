@@ -38,7 +38,8 @@
 
 ## Screens
 - **Sign in:** choose a demo person. Each row shows the role and scope, so judges understand the access model before entering.
-- **Monitor:** the lane graph (left) and the incident panel (right, 400 px). The incident inbox becomes a list at the top of the panel when more than one incident is open.
+- **Overview (home):** the manager's morning page. A greeting and one sentence on the state of the company, the open problems with owner and deadline, then one card per department with its lead and its metrics compared with normal.
+- **Cause map:** the lane graph (left) and the incident panel (right, 400 px). The incident inbox becomes a list at the top of the panel when more than one incident is open.
 - **Audit:** an append-only log with a hash-chain integrity badge. Admin/export only.
 
 ## Critique log (screenshots of the running app)
@@ -61,6 +62,12 @@
    - The top bar overflowed, so the tabs now wrap to a second row.
    - The graph was clipped because the minimum zoom was too high.
 
+5. **Pass 5 (it read as a trading screen, not a manager's tool):**
+   - Time was shown in seconds ("Opened 6s ago", "Respond within 24s"), but one tick is one business hour. Every duration is now in hours and days, and the top bar shows a business clock ("Day 15, 09:00").
+   - Sparklines were scaled to their own range, so ordinary noise looked like market swings. They are now drawn against the metric's normal range (learned once from a week of history), smoothed over four hours, with the normal level as a faint dashed line. A flat line now means "normal".
+   - The app opened on the graph, which is an analyst's view. It now opens on an **Overview**: a greeting, one sentence on the state of the company, open problems (cause, owner, deadline, cost so far, "Waiting on you"), and a card per department with its manager, a status line and each metric compared with normal.
+   - There were no people in it. Each department has a lead (from `/org`), shown as an avatar on the Overview cards and on the map lanes. Departments get a muted identity colour that stays clear of red, amber and navy.
+   - The tab "Monitor" was renamed **Cause map**, which says what it shows.
+
 ## Ideas worth considering (not built yet)
 - **Side-by-side View-As:** the same incident as the CEO and as a Sales analyst, split screen. This is the single clearest demo of scoped explanations.
-- **Cost-so-far ticker:** money impact accumulated since onset (`est_impact_per_tick` × ticks), which turns "anomaly" into a business number.

@@ -973,6 +973,315 @@ input {
   color: var(--ink-3);
 }
 
+/* ---------- people and departments ---------- */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  font-weight: 600;
+  line-height: 1;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.user__title {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.lane__label {
+  align-items: center;
+}
+.lane__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: -2px;
+}
+.lane__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.spark__normal {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+/* ---------- overview ---------- */
+.overview {
+  flex: 1;
+  overflow-y: auto;
+}
+.overview__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 40px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.greet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.greet__hello {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.greet__summary {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 58ch;
+}
+.section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.section__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.section__empty {
+  color: var(--ink-2);
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  max-width: 720px;
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.problem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 28px;
+  padding: 18px 20px 18px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cause);
+  border-radius: var(--r-md);
+}
+.problem--done {
+  border-left-color: var(--line-strong);
+}
+.problem__meta {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.problem__mine {
+  color: var(--act);
+  font-weight: 600;
+}
+.problem__title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.problem__cause {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.problem__cause strong {
+  color: var(--cause);
+  font-weight: 600;
+}
+.cause-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cause);
+}
+.problem__facts {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+.problem__facts dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.problem__facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.problem__facts .is-urgent {
+  color: var(--cause);
+}
+
+.depts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.dept {
+  --hue: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--hue);
+  border-radius: var(--r-md);
+}
+.dept__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dept__name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.dept__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dept__status {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin: 2px 0 10px;
+}
+.dept__status--source {
+  color: var(--cause);
+  font-weight: 500;
+}
+.dept__status--affected {
+  color: var(--ripple);
+  font-weight: 500;
+}
+.dept--hidden {
+  border-style: dashed;
+  border-top: 1px dashed var(--line-strong);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, rgb(24 33 43 / 0.035) 7px 8px), var(--surface);
+}
+.dept--hidden .dept__status {
+  margin-top: 6px;
+  color: var(--ink-2);
+  max-width: 40ch;
+}
+.kpis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  grid-template-areas: 'name spark' 'meta spark';
+  column-gap: 14px;
+  row-gap: 1px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.kpi__name {
+  grid-area: name;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi__name {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.kpi__meta {
+  grid-area: meta;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.kpi__value {
+  font-weight: 600;
+  font-size: 16px;
+}
+.kpi__unit {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.kpi__dev {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.kpi__spark {
+  grid-area: spark;
+}
+.kpi__spark path {
+  stroke: var(--ink-3);
+}
+.kpi--ripple .kpi__dev {
+  color: var(--ripple);
+  font-weight: 500;
+}
+.kpi--ripple .kpi__spark path {
+  stroke: var(--ripple);
+}
+.kpi--root .kpi__dev {
+  color: var(--cause);
+  font-weight: 600;
+}
+.kpi--root .kpi__spark path {
+  stroke: var(--cause);
+}
+.resolved {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 720px;
+}
+.resolved li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
 /* ---------- narrow screens ---------- */
 @media (max-width: 960px) {
   .workspace {
@@ -1003,6 +1312,20 @@ input {
   }
   .audit {
     padding: 24px 16px;
+  }
+  .overview__inner {
+    padding: 28px 16px 48px;
+    gap: 32px;
+  }
+  .problem {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .problem .btn {
+    justify-self: start;
+  }
+  .user__title {
+    display: none;
   }
 }
 @media (max-width: 640px) {

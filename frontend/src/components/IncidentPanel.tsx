@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, ApiError, type Incident } from '../api'
-import { fmtPct, fmtTicks, verbFor } from '../format'
+import { fmtHours, fmtMoney, fmtPct, verbFor } from '../format'
 
 type Props = {
   incidents: Incident[]
@@ -88,7 +88,7 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
       <header className="incident__head">
         <div className="incident__meta">
           <span className={`status status--${inc.status}`}>{STATUS_LABEL[inc.status]}</span>
-          <span>Opened {fmtTicks(age)} ago</span>
+          <span>Opened {fmtHours(age)} ago</span>
           {inc.escalations > 0 && <span className="incident__esc">Escalated</span>}
         </div>
         <h2 className="incident__title">
@@ -165,13 +165,13 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
           {slaLeft !== null && !done && (
             <div>
               <dt>Respond within</dt>
-              <dd className={slaLeft <= 5 ? 'is-urgent' : undefined}>{slaLeft > 0 ? fmtTicks(slaLeft) : 'Overdue'}</dd>
+              <dd className={slaLeft <= 4 ? 'is-urgent' : undefined}>{slaLeft > 0 ? fmtHours(slaLeft) : 'Overdue'}</dd>
             </div>
           )}
           {inc.action && inc.action.est_impact_per_tick !== 0 && (
             <div>
-              <dt>Estimated impact</dt>
-              <dd>${Math.abs(Math.round(inc.action.est_impact_per_tick * Math.max(1, age))).toLocaleString('en-US')} so far</dd>
+              <dt>Cost so far</dt>
+              <dd>{fmtMoney(inc.action.est_impact_per_tick * Math.max(1, age))}</dd>
             </div>
           )}
         </dl>

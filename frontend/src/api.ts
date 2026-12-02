@@ -2,7 +2,8 @@
 
 export type Scope = { role: string; org_node: string; capabilities: string[] }
 export type Me = { id: string; name: string; acting_as: string | null; is_admin: boolean; scopes: Scope[] }
-export type OrgNode = { id: string; name: string; parent: string | null }
+export type Person = { id: string; name: string }
+export type OrgNode = { id: string; name: string; parent: string | null; lead: Person | null }
 
 export type GraphNode = { id: string; name: string; unit: string; org_node: string; org_name: string }
 export type GraphEdge = { from: string; to: string; lag: [number, number]; status: string; provenance: string; validation: string }
