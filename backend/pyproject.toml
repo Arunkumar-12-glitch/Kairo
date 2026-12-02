@@ -1,0 +1,48 @@
+[project]
+name = "kairo"
+version = "0.1.0"
+description = "Decision intelligence: what changed, why, and who should act."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scipy>=1.11",
+  "statsmodels>=0.14",
+  "river>=0.21",
+  "networkx>=3.2",
+  "duckdb>=1.0",
+  "pyyaml>=6.0",
+  "httpx>=0.27",
+  "pyjwt>=2.8",
+]
+
+[project.optional-dependencies]
+causal = ["dowhy>=0.12"]
+
+[dependency-groups]
+dev = ["pytest>=8", "import-linter>=2.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kairo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.importlinter]
+root_package = "kairo"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "core is pure: no frameworks, stores or HTTP clients"
+type = "forbidden"
+source_modules = ["kairo.core"]
+forbidden_modules = ["fastapi", "starlette", "duckdb", "httpx", "sqlalchemy", "uvicorn", "kairo.adapters", "kairo.application"]
+allow_indirect_imports = true
