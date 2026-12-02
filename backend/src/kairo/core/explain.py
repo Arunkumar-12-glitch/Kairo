@@ -71,8 +71,10 @@ def build_evidence(
         if not visible(r):
             outside = {"unit": unit(r), "escalated_to": owner_name}
     return {
+        # direction follows the reported change so the words never contradict the number
         "target": {"name": label(ex.target_id), "change_pct": round(tgt.delta_pct, 1),
-                   "direction": "up" if tgt.direction > 0 else "down"},
+                   "direction": ("up" if tgt.delta_pct > 0 else "down") if tgt.delta_pct else
+                                ("up" if tgt.direction > 0 else "down")},
         "root_cause": root,
         "chain": chain,
         "contributions": contributions,
@@ -84,23 +86,37 @@ def build_evidence(
     }
 
 
+def _pct(v: float, signed: bool = False) -> str:
+    s = f"{abs(v):.0f}" if abs(v) >= 10 else f"{abs(v):.1f}".rstrip("0").rstrip(".")
+    return (("+" if v > 0 else "-" if v < 0 else "") + s + "%") if signed else s + "%"
+
+
 def template_narrative(ev: dict[str, Any]) -> str:
+    """Plain-language explanation built only from the viewer's evidence (safe without an LLM)."""
     t = ev["target"]
-    move = f"{t['name']} moved {t['change_pct']:+g}%"
+    move = f"{t['name']} {'rose' if t['direction'] == 'up' else 'fell'} {_pct(t['change_pct'])}"
     rc = ev["root_cause"]
-    hedge = "" if ev["confidence"] == Confidence.HIGH.value else "possibly "
+    sure = ev["confidence"] == Confidence.HIGH.value
     if rc is None:
-        return (f"{move}. This is not explained by the modelled upstream metrics, so the cause is "
-                f"likely internal to this metric, external, or missing from the graph (confidence {ev['confidence']}).")
+        return (f"{move}. None of the upstream metrics in the graph explain it, so the cause is likely inside "
+                f"this metric's own process, outside the business, or not modelled yet.")
     if ev["outside_scope"]:
         o = ev["outside_scope"]
         who = f" It has been escalated to {o['escalated_to']}." if o.get("escalated_to") else ""
-        return (f"{move}. The likely upstream cause is {rc['name']}, which is outside your scope.{who} "
-                f"Confidence {ev['confidence']}.")
-    chain = " -> ".join(ev["chain"])
-    share = f", contributing {rc['share_pct']}%" if rc.get("share_pct") else ""
-    return (f"{move}. The change is consistent with {hedge}{rc['name']}{share}. "
-            f"Propagation path: {chain}. Confidence {ev['confidence']}.")
+        return f"{move}. The likely cause is upstream in {o['unit']}, which is outside your view.{who}"
+    if len(ev["chain"]) <= 1 or rc["name"] == t["name"]:
+        where = "the change starts in this metric itself" if sure else "the change most likely starts in this metric itself"
+        return f"{move}. Nothing upstream in the graph explains it, so {where}."
+    lead = "The cause traces back to" if sure else "This most likely traces back to"
+    change = f" ({_pct(rc['change_pct'], signed=True)})" if rc.get("change_pct") is not None else ""
+    share = f", which accounts for {rc['share_pct']}% of the change" if rc.get("share_pct") else ""
+    middle = ev["chain"][1:-1]
+    if middle:
+        via = middle[0] if len(middle) == 1 else ", ".join(middle[:-1]) + " and " + middle[-1]
+        path = f" It reached {t['name']} through {via}."
+    else:
+        path = f" It affects {t['name']} directly."
+    return f"{move}. {lead} {rc['name']}{change}{share}.{path}"
 
 
 # --- validator -----------------------------------------------------------------
