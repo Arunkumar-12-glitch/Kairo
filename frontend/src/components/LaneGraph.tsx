@@ -171,11 +171,13 @@ function Inner({ graph, org, values, history, baseline, focus, selected, onSelec
       graph.edges.map((e) => {
         const key = `${e.from}->${e.to}`
         const onPath = focus.pathEdges.has(key)
+        const proposed = e.status === 'proposed'
         return {
           id: key,
           source: e.from,
           target: e.to,
-          className: onPath ? 'edge edge--path' : hasFocus ? 'edge edge--context' : 'edge',
+          // suggested links are drawn dashed: visible, but not used for tracing until confirmed
+          className: onPath ? 'edge edge--path' : proposed ? 'edge edge--proposed' : hasFocus ? 'edge edge--context' : 'edge',
           selectable: false,
         }
       }),

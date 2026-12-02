@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Baseline } from '../useKairo'
-import { businessClock, fmtValue, HOURS_PER_DAY } from '../format'
+import { fmtValue } from '../format'
+import { useTime } from '../workspace'
 
 type Props = {
   values: (number | null)[]
@@ -24,6 +25,7 @@ export function LineChart({ values, start, unit, name, baseline, tone = 'normal'
   const wrap = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(560)
   const [hover, setHover] = useState<number | null>(null)
+  const time = useTime()
 
   useEffect(() => {
     const el = wrap.current
@@ -52,8 +54,10 @@ export function LineChart({ values, start, unit, name, baseline, tone = 'normal'
   const y = (v: number) => PAD.top + ih - ((v - lo) / (hi - lo || 1)) * ih
   const d = pts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join('')
 
-  // x ticks at midnight of each business day (or every 6 h on short ranges)
-  const every = n > 72 ? HOURS_PER_DAY : 6
+  // x ticks at the start of each day (or every quarter day on short ranges); weekly for daily data
+  const P = time.perDay
+  const coarse = P === 1 || n > 3 * P
+  const every = P === 1 ? (n > 60 ? 7 : 1) : coarse ? P : Math.max(1, Math.round(P / 4))
   const xTicks: number[] = []
   for (let i = 0; i < n; i++) if ((start + i) % every === 0) xTicks.push(i)
 
@@ -72,7 +76,7 @@ export function LineChart({ values, start, unit, name, baseline, tone = 'normal'
       className={`chart chart--${tone}`}
       tabIndex={0}
       role="img"
-      aria-label={`${name} over the last ${n} hours`}
+      aria-label={`${name} over the last ${time.duration(n)}`}
       onPointerMove={(e) => pick(e.clientX)}
       onPointerLeave={() => setHover(null)}
       onBlur={() => setHover(null)}
@@ -101,14 +105,11 @@ export function LineChart({ values, start, unit, name, baseline, tone = 'normal'
             </text>
           </g>
         ))}
-        {xTicks.map((i) => {
-          const c = businessClock(start + i)
-          return (
-            <text key={i} className="chart__tick" x={x(i)} y={height - 6} textAnchor="middle">
-              {every === HOURS_PER_DAY ? `Day ${c.day}` : c.label.split(', ')[1]}
-            </text>
-          )
-        })}
+        {xTicks.map((i) => (
+          <text key={i} className="chart__tick" x={x(i)} y={height - 6} textAnchor="middle">
+            {time.axis(start + i, coarse)}
+          </text>
+        ))}
         {markerI >= 0 && markerI < n && (
           <g className="chart__marker">
             <line x1={x(markerI)} x2={x(markerI)} y1={PAD.top} y2={PAD.top + ih} />
@@ -126,7 +127,7 @@ export function LineChart({ values, start, unit, name, baseline, tone = 'normal'
       {hover !== null && (
         <div className="chart__tip" style={{ left: Math.min(width - 150, Math.max(0, x(hover) + 10)), top: PAD.top }}>
           <strong>{at !== null ? `${fmtValue(at, unit)}${unit !== 'USD' ? ` ${unit}` : ''}` : 'No reading'}</strong>
-          <span>{businessClock(start + hover).label}</span>
+          <span>{time.clock(start + hover)}</span>
           {baseline && at !== null && <span>{fmtDelta(at, baseline.normal)} vs normal</span>}
         </div>
       )}

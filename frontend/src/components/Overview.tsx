@@ -4,7 +4,8 @@ import { usePoll } from '../usePoll'
 import type { View } from './TopBar'
 import type { Live } from '../useKairo'
 import { layoutLanes } from '../layout'
-import { businessClock, fmtHours, fmtMoney, fmtPct, fmtUnit, fmtValue, verbFor } from '../format'
+import { fmtMoney, fmtPct, fmtUnit, fmtValue, verbFor } from '../format'
+import { useTime, useWorkspace } from '../workspace'
 import { firstName, hueFor } from '../people'
 import { Avatar } from './Avatar'
 import { Sparkline } from './Sparkline'
@@ -15,9 +16,11 @@ type DeptState = { kind: 'normal' | 'source' | 'affected'; text: string }
 
 export function Overview({ me, live, refreshKey, onReview, onOpen }: Props) {
   const { graph, org, tick, incidents } = live
+  const { info } = useWorkspace()
+  const time = useTime()
   const clients = usePoll(api.clients, refreshKey, 15_000).data?.clients ?? []
   const viewerName = firstName(me.acting_as ?? me.name)
-  const { hour } = businessClock(Math.max(0, tick))
+  const hour = tick < 0 ? null : time.hour(tick)
   const company = org.find((o) => o.parent === null)?.name ?? 'the company'
   const scopeNames = me.scopes.map((s) => org.find((o) => o.id === s.org_node)?.name).filter(Boolean) as string[]
   const wholeCompany = me.scopes.some((s) => org.find((o) => o.id === s.org_node)?.parent === null)
@@ -39,9 +42,22 @@ export function Overview({ me, live, refreshKey, onReview, onOpen }: Props) {
       <div className="overview__inner">
         <header className="greet">
           <h1 className="greet__hello">
-            {tick < 0 ? 'Hello' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, {viewerName}
+            {hour === null ? 'Hello' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, {viewerName}
           </h1>
           <p className="greet__summary">{summary(active, graph, scopeLabel)}</p>
+          {info?.paused && !me.acting_as && (
+            <p className="greet__todo">
+              Your data is paused at its last historical reading. Review the suggested links, then choose Start replay to play the
+              rest as if it were arriving live.
+            </p>
+          )}
+          {info && info.pending_links > 0 && !me.acting_as && (
+            <p className="greet__todo">
+              {info.pending_links} suggested {info.pending_links === 1 ? 'link between your metrics needs' : 'links between your metrics need'} your
+              confirmation before Kairo traces causes along {info.pending_links === 1 ? 'it' : 'them'}.{' '}
+              <button className="link" onClick={() => onOpen('links')}>Review</button>
+            </p>
+          )}
         </header>
 
         <div className="glance" role="list" aria-label="At a glance">
@@ -163,7 +179,7 @@ export function Overview({ me, live, refreshKey, onReview, onOpen }: Props) {
               {resolved.map((i) => (
                 <li key={i.id}>
                   <span>{headline(i)}</span>
-                  <span className="muted">{fmtHours(Math.max(0, tick - i.updated_tick))} ago</span>
+                  <span className="muted">{time.duration(Math.max(0, tick - i.updated_tick))} ago</span>
                 </li>
               ))}
             </ul>
@@ -175,6 +191,7 @@ export function Overview({ me, live, refreshKey, onReview, onOpen }: Props) {
 }
 
 function ProblemCard({ inc, tick, graph, org, me, onReview }: { inc: Incident; tick: number; graph: Graph | null; org: OrgNode[]; me: Me; onReview: () => void }) {
+  const time = useTime()
   const ev = inc.evidence
   const rc = ev.root_cause
   const rootNode = graph?.nodes.find((n) => n.id === rootIdOf(inc, graph))
@@ -191,7 +208,7 @@ function ProblemCard({ inc, tick, graph, org, me, onReview }: { inc: Incident; t
       <div className="problem__main">
         <div className="problem__meta">
           <span className="status">{done ? 'Action approved' : inc.status === 'acknowledged' ? 'Acknowledged' : 'Open'}</span>
-          <span>Opened {fmtHours(age)} ago</span>
+          <span>Opened {time.duration(age)} ago</span>
           {mine && !done && <span className="problem__mine">Waiting on you</span>}
         </div>
         <h3 className="problem__title">{headline(inc)}</h3>
@@ -222,7 +239,7 @@ function ProblemCard({ inc, tick, graph, org, me, onReview }: { inc: Incident; t
         {slaLeft !== null && !done && (
           <div>
             <dt>Respond within</dt>
-            <dd className={slaLeft <= 4 ? 'is-urgent' : undefined}>{slaLeft > 0 ? fmtHours(slaLeft) : 'Overdue'}</dd>
+            <dd className={slaLeft <= 4 ? 'is-urgent' : undefined}>{slaLeft > 0 ? time.duration(slaLeft) : 'Overdue'}</dd>
           </div>
         )}
         {cost !== 0 && (

@@ -1,7 +1,70 @@
 // Typed client for the Kairo backend (see docs/api.md). All calls go through the Vite /api proxy.
 
 export type Scope = { role: string; org_node: string; capabilities: string[] }
-export type Me = { id: string; name: string; acting_as: string | null; is_admin: boolean; scopes: Scope[] }
+export type Me = { id: string; name: string; acting_as: string | null; is_admin: boolean; workspace: string; scopes: Scope[] }
+
+export type DemoPerson = { id: string; name: string; scope: string }
+export type WorkspaceSummary = {
+  id: string
+  name: string
+  sector: string
+  description: string
+  kind: 'demo' | 'upload'
+  simulated: boolean
+  people: DemoPerson[]
+}
+export type WorkspaceInfo = {
+  id: string
+  kind: 'demo' | 'upload'
+  name: string
+  sector: string
+  description: string
+  simulated: boolean
+  finished: boolean
+  paused: boolean
+  period: number
+  step_seconds: number
+  start: string | null
+  currency: string
+  has_clients: boolean
+  pending_links: number
+  scenarios: { id: string; label: string }[]
+}
+
+export type LinkEnd = { id: string | null; name: string; visible: boolean; org_node: string; org_name: string }
+export type LinkStatus = 'proposed' | 'approved' | 'rejected'
+export type Link = {
+  id: string
+  from: LinkEnd
+  to: LinkEnd
+  status: LinkStatus
+  provenance: 'declared' | 'data_suggested' | 'llm_suggested'
+  validation: 'supported' | 'unsupported' | 'untestable' | 'unvalidated'
+  p_value: number | null
+  lag: [number, number]
+  sides: { org_node: string; org_name: string; confirmed_by: string | null; yours: boolean }[]
+  can_confirm: boolean
+  can_reject: boolean
+  decided_by: string | null
+}
+
+export type TableColumn = { name: string; numeric: boolean; reason: string | null; mean: number | null; missing_pct: number; sample: number[] }
+export type TablePreview = {
+  timestamp_column: string | null
+  start: string | null
+  step_seconds: number
+  period: number
+  rows: number
+  columns: TableColumn[]
+}
+export type NewWorkspace = {
+  csv: string
+  company: string
+  owner_name: string
+  password: string
+  departments: Record<string, string>
+  money_column: string | null
+}
 export type Person = { id: string; name: string }
 export type OrgNode = { id: string; name: string; parent: string | null; lead: Person | null }
 
@@ -55,7 +118,7 @@ export type AuditEntry = {
   prev_hash: string
 }
 
-export type Snapshot = { tick: number; values: Record<string, number>; incidents: Incident[] }
+export type Snapshot = { tick: number; finished: boolean; values: Record<string, number>; incidents: Incident[] }
 
 export type ComparedView = { user: Person; visible: boolean; incident: Incident | null; can_act: boolean }
 
@@ -129,8 +192,20 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 export const api = {
-  login: (user_id: string, password: string) => call<{ token: string; me: Me }>('POST', '/auth/login', { user_id, password }),
+  workspaces: () => call<WorkspaceSummary[]>('GET', '/workspaces'),
+  workspacePublic: (id: string) => call<WorkspaceSummary>('GET', `/workspaces/${encodeURIComponent(id)}`),
+  login: (workspace: string | null, user_id: string, password: string) =>
+    call<{ token: string; me: Me }>('POST', '/auth/login', { workspace, user_id, password }),
+  preview: (csv: string) => call<TablePreview>('POST', '/workspaces/preview', { csv }),
+  createWorkspace: (body: NewWorkspace) => call<{ token: string; me: Me; workspace: string }>('POST', '/workspaces', body),
   me: () => call<Me>('GET', '/me'),
+  workspace: () => call<WorkspaceInfo>('GET', '/workspace'),
+  links: () => call<{ links: Link[]; can_recheck: boolean }>('GET', '/links'),
+  checkLinks: () => call<{ suggested: number; links: Link[]; can_recheck: boolean }>('POST', '/links/check'),
+  confirmLink: (id: string) => call<Link>('POST', `/links/${id}/confirm`),
+  rejectLink: (id: string) => call<Link>('POST', `/links/${id}/reject`),
+  ticket: () => call<{ ticket: string }>('POST', '/events/ticket'),
+  startReplay: () => call<{ paused: boolean }>('POST', '/workspace/replay'),
   org: () => call<OrgNode[]>('GET', '/org'),
   users: () => call<Account[]>('GET', '/users'),
   compare: (incidentId: string) => call<ComparedView[]>('GET', `/incidents/${incidentId}/compare`),
@@ -149,6 +224,8 @@ export const api = {
   advance: (ticks: number) => call<{ tick: number }>('POST', '/sim/advance', { ticks }),
 }
 
-export function eventsUrl(): string {
-  return `/api/events?token=${encodeURIComponent(getToken() ?? '')}`
+export function eventsUrl(ticket: string): string {
+  return `/api/events?ticket=${encodeURIComponent(ticket)}`
 }
+
+export const SAMPLE_CSV = '/api/samples/online_store.csv'

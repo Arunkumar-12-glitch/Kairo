@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, ApiError, type Incident } from '../api'
-import { fmtHours, fmtMoney, fmtPct, verbFor } from '../format'
+import { fmtMoney, fmtPct, verbFor } from '../format'
+import { useTime } from '../workspace'
 
 type Props = {
   incidents: Incident[]
@@ -11,6 +12,8 @@ type Props = {
   onUpdated: (inc: Incident) => void
   canSimulate?: boolean
   onCompare?: (id: string) => void
+  onLinks?: () => void
+  tracing?: boolean // false while no link is confirmed: changes are spotted but causes cannot be traced
 }
 
 const STATUS_LABEL: Record<Incident['status'], string> = {
@@ -20,7 +23,7 @@ const STATUS_LABEL: Record<Incident['status'], string> = {
   resolved: 'Resolved',
 }
 
-export function IncidentPanel({ incidents, selectedId, onSelect, tick, readOnly, onUpdated, canSimulate, onCompare }: Props) {
+export function IncidentPanel({ incidents, selectedId, onSelect, tick, readOnly, onUpdated, canSimulate, onCompare, onLinks, tracing = true }: Props) {
   const active = incidents.filter((i) => i.status !== 'resolved')
   const inc = incidents.find((i) => i.id === selectedId) ?? active[0] ?? null
 
@@ -32,6 +35,12 @@ export function IncidentPanel({ incidents, selectedId, onSelect, tick, readOnly,
           Every metric you can see is within its normal range. When something moves, the cause and the suggested action appear
           here.
         </p>
+        {!tracing && (
+          <p className="empty__hint">
+            No links between your metrics are confirmed yet, so Kairo can spot a change but not trace its cause.{' '}
+            {onLinks && <button className="link" onClick={onLinks}>Review suggested links</button>}
+          </p>
+        )}
         {canSimulate && <p className="empty__hint">To see it work, choose Simulate and inject a fault.</p>}
       </aside>
     )
@@ -66,6 +75,7 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
+  const time = useTime()
   const age = Math.max(0, tick - inc.opened_tick)
   const slaLeft = inc.sla_due_tick !== null ? inc.sla_due_tick - tick : null
   const done = inc.status === 'actioned' || inc.status === 'resolved'
@@ -85,7 +95,7 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
   async function sendFeedback(v: 'correct' | 'wrong') {
     try {
       await api.feedback(inc.id, v)
-      setFeedback(v === 'correct' ? 'Thanks. Marked as correct.' : 'Thanks. Marked as wrong; this helps tune the graph.')
+      setFeedback(v === 'correct' ? 'Thanks. Marked as correct.' : 'Thanks. Marked as wrong; this helps tune the map.')
     } catch (e) {
       setFeedback(String(e))
     }
@@ -96,7 +106,7 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
       <header className="incident__head">
         <div className="incident__meta">
           <span className={`status status--${inc.status}`}>{STATUS_LABEL[inc.status]}</span>
-          <span>Opened {fmtHours(age)} ago</span>
+          <span>Opened {time.duration(age)} ago</span>
           {inc.escalations > 0 && <span className="incident__esc">Escalated</span>}
         </div>
         <h2 className="incident__title">
@@ -141,7 +151,7 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
             ))}
             {ev.unexplained_pct > 0 && (
               <li className="bar bar--muted">
-                <span className="bar__label">Not explained by the graph</span>
+                <span className="bar__label">Not explained by confirmed links</span>
                 <span className="bar__track">
                   <span className="bar__fill bar__fill--muted" style={{ width: `${Math.min(100, ev.unexplained_pct)}%` }} />
                 </span>
@@ -159,8 +169,10 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
         ) : (
           <p className="action__text action__text--muted">
             {ev.outside_scope
-              ? `The cause sits in ${ev.outside_scope.unit}, outside your scope.`
-              : 'No playbook matches this cause yet.'}
+              ? `The cause sits in ${ev.outside_scope.unit}, outside your view. ${inc.owner ? `${inc.owner.user.replace(/\s*\(.*\)$/, '')} there has been told.` : ''}`
+              : ev.root_cause
+                ? 'No playbook matches this cause yet.'
+                : 'No upstream cause was found along the confirmed links.'}
           </p>
         )}
         <dl className="facts">
@@ -173,7 +185,7 @@ function IncidentDetail({ inc, tick, readOnly, onUpdated }: { inc: Incident; tic
           {slaLeft !== null && !done && (
             <div>
               <dt>Respond within</dt>
-              <dd className={slaLeft <= 4 ? 'is-urgent' : undefined}>{slaLeft > 0 ? fmtHours(slaLeft) : 'Overdue'}</dd>
+              <dd className={slaLeft <= 4 ? 'is-urgent' : undefined}>{slaLeft > 0 ? time.duration(slaLeft) : 'Overdue'}</dd>
             </div>
           )}
           {inc.action && inc.action.est_impact_per_tick !== 0 && (

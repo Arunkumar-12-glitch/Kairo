@@ -21,23 +21,7 @@ export function fmtPct(p: number): string {
   return `${p > 0 ? '+' : p < 0 ? '−' : ''}${s}%`
 }
 
-// One tick is one business hour (see the template's `period: 24`). The demo plays an hour per second,
-// but people reason in hours and days, so time is always shown in business time.
-export const HOURS_PER_DAY = 24
-
-export function fmtHours(t: number): string {
-  if (t < 1) return 'under an hour'
-  if (t < HOURS_PER_DAY) return `${t} h`
-  const d = Math.floor(t / HOURS_PER_DAY)
-  const h = t % HOURS_PER_DAY
-  return h ? `${d} d ${h} h` : `${d} d`
-}
-
-export function businessClock(tick: number): { day: number; hour: number; label: string } {
-  const day = Math.floor(tick / HOURS_PER_DAY) + 1
-  const hour = ((tick % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY
-  return { day, hour, label: `Day ${day}, ${String(hour).padStart(2, '0')}:00` }
-}
+// Time labels depend on the workspace (business hours or real timestamps): see useTime() in workspace.tsx.
 
 export function fmtMoney(v: number): string {
   return `$${nf0.format(Math.abs(Math.round(v)))}`

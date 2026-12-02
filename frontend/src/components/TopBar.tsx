@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Account, type Me } from '../api'
-import { businessClock } from '../format'
 import { firstName, titleOf } from '../people'
+import { useTime, useWorkspace } from '../workspace'
 
-export type View = 'overview' | 'map' | 'clients' | 'audit'
+export type View = 'overview' | 'map' | 'links' | 'clients' | 'audit'
 
 type NavItem = { id: View; label: string; icon: string }
 
@@ -11,6 +11,7 @@ type NavItem = { id: View; label: string; icon: string }
 const ICON: Record<View, string> = {
   overview: 'M3 10.5 10 4l7 6.5V17H12v-4H8v4H3z',
   map: 'M5 5.5a2 2 0 1 0 0 .1M15 14.5a2 2 0 1 0 0 .1M7 5.5h3.5a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2',
+  links: 'M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.9.9M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.9-.9',
   clients: 'M3 7h14v10H3zM7 7V4.5h6V7M3 11.5h14',
   audit: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M8 10h5M8 13h5',
 }
@@ -18,26 +19,29 @@ const ICON: Record<View, string> = {
 type Props = {
   me: Me
   connected: boolean
+  finished: boolean
   tick: number
   onViewAs: (userId: string | null) => void
   onSignOut: () => void
 }
 
-const SCENARIO_LABEL: Record<string, string> = {
-  supplier_delay: 'Supplier delay',
-  line_jam: 'Production line jam',
-  marketing_cut: 'Marketing budget cut',
-}
-
 type SidebarProps = { view: View; onView: (v: View) => void; canAudit: boolean; openCount: number }
 
 export function Sidebar({ view, onView, canAudit, openCount }: SidebarProps) {
+  const { info } = useWorkspace()
   const items: NavItem[] = [
     { id: 'overview', label: 'Overview', icon: ICON.overview },
     { id: 'map', label: 'Cause map', icon: ICON.map },
-    { id: 'clients', label: 'Clients', icon: ICON.clients },
+    { id: 'links', label: 'Connections', icon: ICON.links },
+    ...(info?.has_clients ? [{ id: 'clients' as View, label: 'Clients', icon: ICON.clients }] : []),
     ...(canAudit ? [{ id: 'audit' as View, label: 'Audit log', icon: ICON.audit }] : []),
   ]
+  const badge = (id: View) =>
+    id === 'overview' && openCount > 0 ? (
+      <span className="nav__badge" aria-label={`${openCount} open problems`}>{openCount}</span>
+    ) : id === 'links' && info && info.pending_links > 0 ? (
+      <span className="nav__badge nav__badge--act" aria-label={`${info.pending_links} links to confirm`}>{info.pending_links}</span>
+    ) : null
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -49,6 +53,12 @@ export function Sidebar({ view, onView, canAudit, openCount }: SidebarProps) {
         </span>
         <span className="brand__name">Kairo</span>
       </div>
+      {info && (
+        <div className="sidebar__ws" title={info.description}>
+          <span className="sidebar__company">{info.name}</span>
+          <span className="sidebar__sector">{info.kind === 'upload' ? 'Your data' : info.sector}</span>
+        </div>
+      )}
       <nav className="nav" aria-label="Main">
         {items.map((it) => (
           <button
@@ -61,7 +71,7 @@ export function Sidebar({ view, onView, canAudit, openCount }: SidebarProps) {
               <path d={it.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>{it.label}</span>
-            {it.id === 'overview' && openCount > 0 && <span className="nav__badge" aria-label={`${openCount} open problems`}>{openCount}</span>}
+            {badge(it.id)}
           </button>
         ))}
       </nav>
@@ -69,9 +79,12 @@ export function Sidebar({ view, onView, canAudit, openCount }: SidebarProps) {
   )
 }
 
-export function TopBar({ me, connected, tick, onViewAs, onSignOut }: Props) {
+export function TopBar({ me, connected, finished, tick, onViewAs, onSignOut }: Props) {
   const [users, setUsers] = useState<Account[]>([])
-  const [scenarios, setScenarios] = useState<string[]>([])
+  const { info, refresh } = useWorkspace()
+  const time = useTime()
+  const scenarios = info?.scenarios ?? []
+  const paused = !!info?.paused
   const [simOpen, setSimOpen] = useState(false)
   const [simMsg, setSimMsg] = useState<string | null>(null)
   const simRef = useRef<HTMLDivElement>(null)
@@ -80,7 +93,6 @@ export function TopBar({ me, connected, tick, onViewAs, onSignOut }: Props) {
   useEffect(() => {
     if (!me.is_admin) return
     api.users().then(setUsers).catch(() => setUsers([]))
-    api.scenarios().then(setScenarios).catch(() => setScenarios([]))
   }, [me.is_admin])
 
   useEffect(() => {
@@ -96,11 +108,11 @@ export function TopBar({ me, connected, tick, onViewAs, onSignOut }: Props) {
     }
   }, [simOpen])
 
-  async function inject(s: string) {
+  async function inject(s: { id: string; label: string }) {
     setSimOpen(false)
     try {
-      await api.inject(s)
-      setSimMsg(`${SCENARIO_LABEL[s] ?? s} started. A problem should open within a few hours of business time.`)
+      await api.inject(s.id)
+      setSimMsg(`${s.label} started. A problem should open within a few hours of business time.`)
     } catch (e) {
       setSimMsg(String(e))
     }
@@ -112,13 +124,29 @@ export function TopBar({ me, connected, tick, onViewAs, onSignOut }: Props) {
       <header className="topbar">
         <span
           className={`live${connected ? '' : ' live--off'}`}
-          title={connected ? 'Live demo data: one business hour passes every second' : 'Reconnecting to live data'}
+          title={
+            !connected ? 'Reconnecting to live data'
+              : finished ? 'The uploaded data has been replayed to its last row'
+              : info?.simulated ? 'Simulated data: one business hour passes every second'
+              : 'Replaying your data: one reading every second'
+          }
         >
           <span className="live__dot" aria-hidden />
-          {connected ? (tick >= 0 ? businessClock(tick).label : 'Live') : 'Reconnecting'}
+          {connected ? (tick >= 0 ? time.clock(tick) : 'Live') : 'Reconnecting'}
         </span>
+        {finished && <span className="topbar__note">End of your data</span>}
+        {paused && !finished && <span className="topbar__note">Paused before the replay</span>}
 
         <div className="topbar__right">
+          {admin && paused && (
+            <button
+              className="btn btn--primary"
+              title="Play the rest of your data one reading per second, as if it were arriving live"
+              onClick={() => api.startReplay().then(refresh).catch((e) => setSimMsg(String(e)))}
+            >
+              Start replay
+            </button>
+          )}
           {admin && scenarios.length > 0 && (
             <div className="menu" ref={simRef}>
               <button className="btn btn--quiet" aria-expanded={simOpen} aria-haspopup="menu" onClick={() => setSimOpen((o) => !o)}>
@@ -128,8 +156,8 @@ export function TopBar({ me, connected, tick, onViewAs, onSignOut }: Props) {
                 <div className="menu__list" role="menu">
                   <p className="menu__hint">Inject a fault into the demo data</p>
                   {scenarios.map((s) => (
-                    <button key={s} role="menuitem" className="menu__item" onClick={() => inject(s)}>
-                      {SCENARIO_LABEL[s] ?? s}
+                    <button key={s.id} role="menuitem" className="menu__item" onClick={() => inject(s)}>
+                      {s.label}
                     </button>
                   ))}
                 </div>

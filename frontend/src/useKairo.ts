@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, eventsUrl, type Graph, type Incident, type OrgNode, type Snapshot } from './api'
 
-const LOAD = 168 // one business week of hourly readings, used to learn each metric's normal level
-const KEEP = 48 // two business days are drawn
+const LOAD = 168 // readings used to learn each metric's normal level (a week of hours)
+const KEEP = 48 // readings drawn (two days of hours)
 
 /** A metric's normal level and its usual hour-to-hour spread, learned once from the loaded history. */
 export type Baseline = { normal: number; spread: number }
@@ -17,6 +17,7 @@ export type Live = {
   baseline: Record<string, Baseline>
   incidents: Incident[]
   connected: boolean
+  finished: boolean
   upsert: (inc: Incident) => void
 }
 
@@ -31,7 +32,7 @@ function learn(xs: number[]): Baseline {
   return { normal, spread: 1.4826 * median(xs.map((x) => Math.abs(x - normal))) }
 }
 
-export function useKairo(token: string): Live {
+export function useKairo(token: string, onWorkspaceChange?: () => void): Live {
   const [graph, setGraph] = useState<Graph | null>(null)
   const [org, setOrg] = useState<OrgNode[]>([])
   const [tick, setTick] = useState(-1)
@@ -40,6 +41,8 @@ export function useKairo(token: string): Live {
   const [baseline, setBaseline] = useState<Record<string, Baseline>>({})
   const [incidents, setIncidents] = useState<Record<string, Incident>>({})
   const [connected, setConnected] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [graphVersion, setGraphVersion] = useState(0)
   const lastTick = useRef(-1)
 
   const upsert = useCallback((inc: Incident) => setIncidents((m) => ({ ...m, [inc.id]: inc })), [])
@@ -73,9 +76,13 @@ export function useKairo(token: string): Live {
     }
   }, [token])
 
-  // Live stream.
+  // Live stream. EventSource cannot send headers, so each connection asks for a one-minute ticket
+  // first; on any error the stream is rebuilt with a fresh ticket after a short, growing pause.
   useEffect(() => {
-    const es = new EventSource(eventsUrl())
+    let es: EventSource | null = null
+    let timer: number | undefined
+    let stopped = false
+    let attempt = 0
     const onValues = (t: number, vals: Record<string, number>) => {
       setTick(t)
       setValues(vals)
@@ -87,25 +94,60 @@ export function useKairo(token: string): Live {
         return next
       })
     }
-    es.addEventListener('open', () => setConnected(true))
-    es.addEventListener('error', () => setConnected(false))
-    es.addEventListener('snapshot', (e) => {
-      const s: Snapshot = JSON.parse((e as MessageEvent).data)
-      setTick(s.tick)
-      setValues(s.values)
-      lastTick.current = s.tick
-      setIncidents(Object.fromEntries(s.incidents.map((i) => [i.id, i])))
-    })
-    es.addEventListener('metrics.updated', (e) => {
-      const d = JSON.parse((e as MessageEvent).data)
-      onValues(d.tick, d.values)
-    })
-    for (const t of ['incident.opened', 'incident.updated', 'incident.escalated', 'incident.resolved']) {
-      es.addEventListener(t, (e) => upsert(JSON.parse((e as MessageEvent).data)))
+    const connect = async () => {
+      let ticket: string
+      try {
+        ticket = (await api.ticket()).ticket
+      } catch {
+        if (!stopped) timer = window.setTimeout(connect, Math.min(15000, 1000 * 2 ** attempt++))
+        return
+      }
+      if (stopped) return
+      es = new EventSource(eventsUrl(ticket))
+      es.addEventListener('open', () => {
+        attempt = 0
+        setConnected(true)
+      })
+      es.addEventListener('error', () => {
+        setConnected(false)
+        es?.close()
+        if (!stopped) timer = window.setTimeout(connect, Math.min(15000, 1000 * 2 ** attempt++))
+      })
+      es.addEventListener('snapshot', (e) => {
+        const s: Snapshot = JSON.parse((e as MessageEvent).data)
+        setTick(s.tick)
+        setValues(s.values)
+        setFinished(s.finished)
+        lastTick.current = s.tick
+        setIncidents(Object.fromEntries(s.incidents.map((i) => [i.id, i])))
+      })
+      es.addEventListener('metrics.updated', (e) => {
+        const d = JSON.parse((e as MessageEvent).data)
+        onValues(d.tick, d.values)
+      })
+      for (const t of ['incident.opened', 'incident.updated', 'incident.escalated', 'incident.resolved']) {
+        es.addEventListener(t, (e) => upsert(JSON.parse((e as MessageEvent).data)))
+      }
+      es.addEventListener('graph.updated', () => setGraphVersion((v) => v + 1))
+      es.addEventListener('workspace.updated', (e) => {
+        setFinished(Boolean(JSON.parse((e as MessageEvent).data).finished))
+        onWorkspaceChange?.()
+      })
     }
-    return () => es.close()
-  }, [token, upsert])
+    connect()
+    return () => {
+      stopped = true
+      window.clearTimeout(timer)
+      es?.close()
+    }
+  }, [token, upsert, onWorkspaceChange])
+
+  // The cause-and-effect map changed (a link was confirmed): refetch the graph only.
+  useEffect(() => {
+    if (graphVersion === 0) return
+    api.graph().then(setGraph).catch(() => undefined)
+  }, [graphVersion])
 
   const list = Object.values(incidents).sort((a, b) => b.opened_tick - a.opened_tick)
-  return { graph, org, tick, values, history, baseline, incidents: list, connected, upsert }
+  return { graph, org, tick, values, history, baseline, incidents: list, connected, finished, upsert }
 }

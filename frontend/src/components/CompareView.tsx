@@ -14,11 +14,25 @@ export function CompareView({ incidentId, org, onClose }: Props) {
   const [rows, setRows] = useState<ComparedView[] | null>(null)
   const [leads, setLeads] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
-  const [left, setLeft] = useState('ceo')
-  const [right, setRight] = useState('sales_an')
+  const [left, setLeft] = useState('')
+  const [right, setRight] = useState('')
 
   useEffect(() => {
-    api.compare(incidentId).then(setRows).catch((e) => setError(String(e)))
+    api
+      .compare(incidentId)
+      .then((rs) => {
+        setRows(rs)
+        // Default to the starkest contrast: someone who can act on the cause, beside someone who sees
+        // the problem but not its cause (else anyone who sees less).
+        const actor = rs.find((r) => r.can_act && r.incident?.evidence.root_cause?.visible) ?? rs.find((r) => r.visible) ?? rs[0]
+        const blind =
+          rs.find((r) => r.visible && r.incident?.evidence.outside_scope && !r.can_act) ??
+          rs.find((r) => r.user.id !== actor?.user.id && r.visible) ??
+          rs.find((r) => r.user.id !== actor?.user.id)
+        setLeft(actor?.user.id ?? '')
+        setRight(blind?.user.id ?? actor?.user.id ?? '')
+      })
+      .catch((e) => setError(String(e)))
     api
       .users()
       .then((us) => setLeads(Object.fromEntries(us.filter((u) => u.grants[0]).map((u) => [u.id, u.grants[0].org_node]))))
