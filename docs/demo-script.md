@@ -1,26 +1,72 @@
 # Kairo: pitch and 3-minute demo
 
-## The problem (say this first, 30 seconds)
-When a key number drops, say orders down 14%, three things go wrong in a real company:
+## The pitch (30 seconds)
 
-1. **The person who sees it can't fix it.** Sales sees orders fall, but the cause is a late supplier in Procurement, two departments upstream.
-2. **Finding why takes days.** Dashboards show *what* moved, never *why*. People chase it through meetings and chat threads while money leaks.
-3. **Not everyone may see everything.** You can't hand every employee every dashboard, so explanations have to respect who is allowed to see what.
+When a number a company cares about drops, the person who notices is rarely the person who can fix it, and the
+cause usually sits in a department they are not allowed to see. Dashboards show what moved. Finding why takes
+days of meetings.
 
-**Kairo:** when a number moves, it traces the change back to the department where it started, explains it in plain language, names who should act and how soon, and shows the cost so far. Each person gets the explanation built only from what they are allowed to see.
+**Kairo traces a change back to the department where it started, explains it to each person using only what they
+are allowed to see, and sends the fix to whoever can act.** It works for any company whose numbers cross
+departments: a food producer, a software company, or your own data from a spreadsheet export.
+
+What makes it different:
+
+1. **Permission-aware explanations.** One analysis, explained separately to each person. A sales analyst learns
+   the cause is in Procurement without seeing a single Procurement number.
+2. **A map the departments own.** Kairo suggests cause-and-effect links from the data; each department confirms
+   its own side. Causes are traced only along confirmed links, so every explanation rests on something a
+   person signed off.
+3. **Bring your own data.** Upload a CSV, assign columns to departments, confirm the suggested links, and Kairo
+   watches it, no integration project first.
 
 ## Demo (2 minutes 30)
-Before you start: backend and frontend running, signed in as **Casey (CEO)**, on **Overview**, nothing open.
 
-1. **Calm by default (15 s).** "This is Acme Foods' morning page. Every department, its manager, each number against normal. Nothing needs Casey right now." Point at the business clock: one business hour passes every second.
-2. **Something breaks (20 s).** Simulate, then **Supplier delay**. Within a few seconds a problem opens on Overview: *Orders fell 14%, traced to Supplier delay in Procurement*. Procurement's card says *Source of the orders problem*; Operations and Sales say *Affected*. "No one told Kairo where to look."
-3. **Why, in one picture (40 s).** Click **See the cause**. The red line cuts across department lanes from Supplier delay to Orders. Read the explanation panel: the plain sentence, how it spread, what explains the change, the recommended action, the owner (Priya, Procurement), the deadline, the cost so far.
-4. **The business impact (15 s).** Open **Clients**: every account is *At risk*, with revenue per account. "This is why it matters today, not next week."
-5. **Same problem, two people (40 s).** Back on the map, **Compare what each person sees**. Left: Casey sees the cause and can approve. Right: Asha, a Sales analyst, sees that orders fell and that the cause is in Procurement, *outside her view*, without seeing a single Procurement number, and cannot approve. "One analysis, explained separately to each person."
-6. **Act and prove it (20 s).** Close, **Approve action**. Open **Audit log**: the comparison, the approval and every automatic step are there, hash-chained, with the integrity check passing.
+Before you start: the app running (`docker compose up`, or backend and frontend dev servers), sign-in page open.
+
+1. **Two companies, one engine (10 s).** The sign-in page lists Acme Foods (a food producer) and Northstar
+   Cloud (a B2B software company). "Same product, different businesses. Each is a template: departments,
+   people, metrics, map."
+2. **Something breaks (25 s).** Sign in to Acme as **Casey (CEO)**. Simulate, then **Supplier delay**. Within
+   seconds Overview shows one problem: *Orders fell, traced to Supplier delay in Procurement*, with the owner,
+   the deadline and the cost so far. "Nobody pointed Kairo at Procurement. It followed the links the departments
+   confirmed, checked the timing and size of each step, and ranked the causes."
+3. **Why, in one picture (25 s).** **See the cause**. The red line crosses department lanes from Supplier delay
+   to Orders. The panel: a plain sentence, how it spread, what explains the change, confidence, the recommended
+   action for Priya in Procurement.
+4. **Same problem, two people (35 s).** **Compare what each person sees**. Casey sees the cause and can
+   approve. Asha, a Sales analyst, sees that orders fell and that the cause is in Procurement, *outside her
+   view*, and cannot approve. "Same analysis. Asha never sees a Procurement number." Close, **Approve action**,
+   open **Audit log**: every step hash-chained, integrity check passing.
+5. **The map is owned by people (30 s).** Sign out, sign in to Northstar as **Marco (Marketing)**. Open
+   **Connections**: Kairo found that *a metric in Product* moves trial signups a day later. Marco confirms
+   Marketing's side, without seeing Product's numbers. "Product has to confirm theirs too before Kairo uses it."
+6. **Your own data (25 s).** Sign out, **Try Kairo on your data**, **Use the sample**. Kairo guesses a
+   department for each column; create the workspace. Connections shows seven suggested links. **Confirm all**,
+   **Start replay**. A few seconds later: *Revenue fell, traced to Payment errors in Engineering*, through
+   Checkout and Paid orders.
+
+Close: "What changed, why, and who should act, explained to each person within what they are allowed to see."
 
 ## If a judge asks
-- **How does it find the cause?** Each metric is checked for anomalies against its own history. When several move, Kairo walks the cause-and-effect map the departments declared, checks the timing and the size of each step, and ranks upstream metrics by how much of the change they explain. Edges are validated against the data at start-up.
-- **Is the explanation made up by an AI?** No. The facts (cause, path, contributions, confidence) come from the analysis. A language model may only rephrase those facts; a template is used when no model is configured, and both are checked against the same evidence.
-- **What stops someone seeing too much?** Every response is built for the viewer from scratch: hidden metrics are removed and named only as "a metric in Procurement". View as and Compare are admin-only and audited.
-- **Does it work beyond this demo company?** The company, its departments, metrics, map and playbooks are one YAML template. Swap the template and the data source (the simulator is a stand-in for a real feed) to run it on another business.
+
+- **How does it find the cause?** Each metric is checked against its own seasonal baseline with a robust
+  z-score and a drift detector. When several move, Kairo walks the confirmed map upstream, keeps causes whose
+  onset comes first and whose size fits the link, and ranks them by how much of the change they explain. On a
+  benchmark of 100 injected faults it names the right cause first about nine times in ten, with no false alarms
+  on normal runs (`backend/scripts/benchmark.py`).
+- **How are links suggested?** Conditional Granger tests: does one number help predict another a few steps
+  later, after accounting for that number's known causes? Results are corrected for testing many pairs at once,
+  and links are added one at a time so indirect and shared-cause links drop out. Confirmed links are re-tested,
+  and ones the data stops supporting are flagged for review.
+- **Is the explanation made up by an AI?** No. The facts (cause, path, contributions, confidence) come from the
+  analysis. A language model may only rephrase them, it is checked against the same evidence, and a template is
+  used when no model is configured.
+- **What stops someone seeing too much?** Every response is built for the viewer: hidden metrics are removed
+  and named only by their department, link ids are opaque, and out-of-scope items return 404. View as and
+  Compare are admin-only and audited.
+- **Is it production-ready?** One container, hashed passwords, throttled sign-in, short-lived stream tickets,
+  strict security headers, an audit chain verified at start-up, and CI that builds and boots the image. See
+  `docs/deploy.md`. Next steps are live connectors (databases, warehouses) and single sign-on.
+- **Is it causal?** It is evidence, not proof. Kairo says how confident it is, shows what share of the change is
+  unexplained, and asks whether the cause was right so the map can be corrected.
