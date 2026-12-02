@@ -52,9 +52,10 @@ Close: "What changed, why, and who should act, explained to each person within w
 
 - **How does it find the cause?** Each metric is checked against its own seasonal baseline with a robust
   z-score and a drift detector. When several move, Kairo walks the confirmed map upstream, keeps causes whose
-  onset comes first and whose size fits the link, and ranks them by how much of the change they explain. On a
-  benchmark of 100 injected faults it names the right cause first about nine times in ten, with no false alarms
-  on normal runs (`backend/scripts/benchmark.py`).
+  onset comes first and whose size fits the link, and ranks them by how much of the change they explain. On 100
+  injected faults it finds the right origin 97 times; in a harder test where changes overlap it beats ranking
+  by size of change (69% vs 54%). Every High or Medium confidence answer was right, every Low one was wrong,
+  and there were no false alarms on normal runs (`backend/scripts/benchmark.py`).
 - **How are links suggested?** Conditional Granger tests: does one number help predict another a few steps
   later, after accounting for that number's known causes? Results are corrected for testing many pairs at once,
   and links are added one at a time so indirect and shared-cause links drop out. Confirmed links are re-tested,
