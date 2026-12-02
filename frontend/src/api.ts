@@ -57,6 +57,32 @@ export type AuditEntry = {
 
 export type Snapshot = { tick: number; values: Record<string, number>; incidents: Incident[] }
 
+export type ComparedView = { user: Person; visible: boolean; incident: Incident | null; can_act: boolean }
+
+export type ClientStatus = 'healthy' | 'at_risk' | 'renewal'
+export type Client = {
+  id: string
+  name: string
+  segment: string
+  region: string
+  since: number | null
+  share_pct: number
+  account_manager: Person | null
+  renewal_in_days: number | null
+  status: ClientStatus
+  risk: string | null
+  revenue_24h?: number
+  change_pct?: number | null
+  trend?: (number | null)[]
+}
+
+export type Account = {
+  id: string
+  name: string
+  employee: { id: string; name: string; title: string } | null
+  grants: { role: string; org_node: string; org_name: string; capabilities: string[] }[]
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -106,7 +132,9 @@ export const api = {
   login: (user_id: string, password: string) => call<{ token: string; me: Me }>('POST', '/auth/login', { user_id, password }),
   me: () => call<Me>('GET', '/me'),
   org: () => call<OrgNode[]>('GET', '/org'),
-  users: () => call<{ id: string; name: string }[]>('GET', '/users'),
+  users: () => call<Account[]>('GET', '/users'),
+  compare: (incidentId: string) => call<ComparedView[]>('GET', `/incidents/${incidentId}/compare`),
+  clients: () => call<{ clients: Client[]; hidden: number }>('GET', '/clients'),
   graph: () => call<Graph>('GET', '/graph'),
   series: (id: string, last = 60) => call<{ metric: string; start: number; values: (number | null)[] }>('GET', `/metrics/${id}/series?last=${last}`),
   incidents: () => call<Incident[]>('GET', '/incidents'),

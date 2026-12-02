@@ -3,12 +3,14 @@ import { api, getToken, setToken, type Me } from './api'
 import { useKairo } from './useKairo'
 import { focusOf, fmtUnit, fmtValue } from './format'
 import { Login } from './components/Login'
-import { TopBar, type View } from './components/TopBar'
+import { Sidebar, TopBar, type View } from './components/TopBar'
 import { LaneGraph } from './components/LaneGraph'
 import { IncidentPanel } from './components/IncidentPanel'
 import { AuditView } from './components/AuditView'
 import { Overview } from './components/Overview'
-import { Sparkline } from './components/Sparkline'
+import { ClientsView } from './components/ClientsView'
+import { CompareView } from './components/CompareView'
+import { LineChart } from './components/LineChart'
 
 export default function App() {
   const [token, setTok] = useState<string | null>(getToken())
@@ -43,11 +45,15 @@ function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; 
   const [view, setView] = useState<View>('overview')
   const [incidentId, setIncidentId] = useState<string | null>(null)
   const [metricId, setMetricId] = useState<string | null>(null)
+  const [comparing, setComparing] = useState<string | null>(null)
 
   const canAudit = !me.acting_as && me.scopes.some((s) => s.capabilities.includes('export'))
+  const canCompare = me.is_admin && !me.acting_as
   const active = live.incidents.filter((i) => i.status !== 'resolved')
   const current = live.incidents.find((i) => i.id === incidentId) ?? active[0] ?? null
   const focus = useMemo(() => focusOf(current, live.graph), [current, live.graph])
+  // People and client lists refetch whenever an incident opens, changes owner or closes.
+  const incidentKey = live.incidents.map((i) => `${i.id}:${i.status}:${i.escalations}`).join('|')
 
   async function viewAs(userId: string | null) {
     const r = userId ? await api.viewAs(userId) : await api.endViewAs()
@@ -55,80 +61,95 @@ function Workspace({ token, me, onSwitch, onSignOut }: { token: string; me: Me; 
   }
 
   const selected = live.graph?.nodes.find((n) => n.id === metricId) ?? null
+  const shown: View = view === 'audit' && !canAudit ? 'overview' : view
 
   return (
-    <div className="app">
-      <TopBar
-        me={me}
-        view={view}
-        onView={setView}
-        canAudit={canAudit}
-        connected={live.connected}
-        tick={live.tick}
-        onViewAs={viewAs}
-        onSignOut={onSignOut}
-      />
-      {view === 'audit' && canAudit ? (
-        <AuditView />
-      ) : view === 'overview' ? (
-        <Overview
+    <div className="shell">
+      <Sidebar view={shown} onView={setView} canAudit={canAudit} openCount={active.length} />
+      <div className="app">
+        <TopBar
           me={me}
-          live={live}
-          onReview={(id) => {
-            setIncidentId(id)
-            setView('map')
-          }}
+          connected={live.connected}
+          tick={live.tick}
+          onViewAs={viewAs}
+          onSignOut={onSignOut}
         />
-      ) : (
-        <div className="workspace">
-          <main className="canvas" aria-label="Cause map">
-            {live.graph ? (
-              live.graph.nodes.length ? (
-                <LaneGraph
-                  graph={live.graph}
-                  org={live.org}
-                  values={live.values}
-                  history={live.history}
-                  baseline={live.baseline}
-                  focus={focus}
-                  selected={metricId}
-                  onSelect={setMetricId}
-                />
-              ) : (
-                <p className="canvas__empty">No metrics are assigned to your part of the organisation yet.</p>
-              )
-            ) : (
-              <p className="canvas__empty" aria-busy="true">Loading the cause map…</p>
-            )}
-            {selected && (
-              <div className="detail" role="dialog" aria-label={`${selected.name} detail`}>
-                <div className="detail__head">
-                  <span className="detail__name">{selected.name}</span>
-                  <span className="detail__owner">{selected.org_name}</span>
-                  <button className="detail__close" aria-label="Close" onClick={() => setMetricId(null)}>×</button>
-                </div>
-                <div className="detail__value">
-                  {fmtValue(live.values[selected.id], selected.unit)} <span className="metric__unit">{fmtUnit(selected.unit)}</span>
-                </div>
-                <Sparkline values={live.history[selected.id] ?? []} baseline={live.baseline[selected.id]} width={288} height={72} className="detail__spark" />
-                <p className="detail__caption">
-                  Last {live.history[selected.id]?.length ?? 0} hours
-                  {live.baseline[selected.id] && <>. Normal is about {fmtValue(live.baseline[selected.id].normal, selected.unit)}</>}
-                </p>
-              </div>
-            )}
-          </main>
-          <IncidentPanel
-            incidents={live.incidents}
-            selectedId={current?.id ?? null}
-            onSelect={setIncidentId}
-            tick={live.tick}
-            readOnly={!!me.acting_as}
-            onUpdated={live.upsert}
-            canSimulate={me.is_admin && !me.acting_as}
+        {shown === 'audit' ? (
+          <AuditView />
+        ) : shown === 'clients' ? (
+          <ClientsView org={live.org} refreshKey={incidentKey} />
+        ) : shown === 'overview' ? (
+          <Overview
+            me={me}
+            live={live}
+            refreshKey={incidentKey}
+            onOpen={setView}
+            onReview={(id) => {
+              setIncidentId(id)
+              setView('map')
+            }}
           />
-        </div>
-      )}
+        ) : (
+          <div className="workspace">
+            <main className="canvas" aria-label="Cause map">
+              {live.graph ? (
+                live.graph.nodes.length ? (
+                  <LaneGraph
+                    graph={live.graph}
+                    org={live.org}
+                    values={live.values}
+                    history={live.history}
+                    baseline={live.baseline}
+                    focus={focus}
+                    selected={metricId}
+                    onSelect={setMetricId}
+                  />
+                ) : (
+                  <p className="canvas__empty">No metrics are assigned to your part of the organisation yet.</p>
+                )
+              ) : (
+                <p className="canvas__empty" aria-busy="true">Loading the cause map…</p>
+              )}
+              {selected && (
+                <div className="detail" role="dialog" aria-label={`${selected.name} detail`}>
+                  <div className="detail__head">
+                    <span className="detail__name">{selected.name}</span>
+                    <span className="detail__owner">{selected.org_name}</span>
+                    <button className="detail__close" aria-label="Close" onClick={() => setMetricId(null)}>×</button>
+                  </div>
+                  <div className="detail__value">
+                    {fmtValue(live.values[selected.id], selected.unit)} <span className="metric__unit">{fmtUnit(selected.unit)}</span>
+                  </div>
+                  <LineChart
+                    values={live.history[selected.id] ?? []}
+                    start={live.tick - (live.history[selected.id]?.length ?? 0) + 1}
+                    unit={selected.unit}
+                    name={selected.name}
+                    baseline={live.baseline[selected.id]}
+                    tone={focus.rootId === selected.id ? 'root' : focus.affected[selected.id] !== undefined ? 'ripple' : 'normal'}
+                    height={150}
+                  />
+                  <p className="detail__caption">
+                    Last {live.history[selected.id]?.length ?? 0} hours
+                    {live.baseline[selected.id] && <>. Normal is about {fmtValue(live.baseline[selected.id].normal, selected.unit)}</>}
+                  </p>
+                </div>
+              )}
+            </main>
+            <IncidentPanel
+              incidents={live.incidents}
+              selectedId={current?.id ?? null}
+              onSelect={setIncidentId}
+              tick={live.tick}
+              readOnly={!!me.acting_as}
+              onUpdated={live.upsert}
+              canSimulate={me.is_admin && !me.acting_as}
+              onCompare={canCompare ? setComparing : undefined}
+            />
+          </div>
+        )}
+        {comparing && <CompareView incidentId={comparing} org={live.org} onClose={() => setComparing(null)} />}
+      </div>
     </div>
   )
 }

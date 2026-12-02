@@ -69,5 +69,12 @@
    - There were no people in it. Each department has a lead (from `/org`), shown as an avatar on the Overview cards and on the map lanes. Departments get a muted identity colour that stays clear of red, amber and navy.
    - The tab "Monitor" was renamed **Cause map**, which says what it shows.
 
+6. **Pass 6 (scope check: what problem does this solve?):**
+   - A round of generic management pages (people directory, access table, metric dashboards) was built and then removed. Every team can show those, and they hid the one thing only Kairo does: finding *why* a number moved, across departments, explained per person.
+   - **Clients** stayed, reframed as business impact: which accounts an open problem reaches and what they brought in over the last day.
+   - **Compare what each person sees** was added: the same problem side by side for two people. It is the clearest proof of scoped explanations and anchors the demo (see `docs/demo-script.md`).
+   - Clicking a metric on the map now opens a full chart against its normal range, with a crosshair and arrow-key reading, instead of a sparkline.
+   - The navigation moved to a slim sidebar: Overview, Cause map, Clients, Audit log.
+
 ## Ideas worth considering (not built yet)
-- **Side-by-side View-As:** the same incident as the CEO and as a Sales analyst, split screen. This is the single clearest demo of scoped explanations.
+- **Real data adapter:** read metrics from a warehouse table instead of the simulator, to show it runs on a real business.

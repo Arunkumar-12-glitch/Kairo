@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import type { Graph, Incident, Me, OrgNode } from '../api'
+import { api, type Graph, type Incident, type Me, type OrgNode } from '../api'
+import { usePoll } from '../usePoll'
+import type { View } from './TopBar'
 import type { Live } from '../useKairo'
 import { layoutLanes } from '../layout'
 import { businessClock, fmtHours, fmtMoney, fmtPct, fmtUnit, fmtValue, verbFor } from '../format'
@@ -7,12 +9,13 @@ import { firstName, hueFor } from '../people'
 import { Avatar } from './Avatar'
 import { Sparkline } from './Sparkline'
 
-type Props = { me: Me; live: Live; onReview: (incidentId: string) => void }
+type Props = { me: Me; live: Live; refreshKey: unknown; onReview: (incidentId: string) => void; onOpen: (v: View) => void }
 
 type DeptState = { kind: 'normal' | 'source' | 'affected'; text: string }
 
-export function Overview({ me, live, onReview }: Props) {
+export function Overview({ me, live, refreshKey, onReview, onOpen }: Props) {
   const { graph, org, tick, incidents } = live
+  const clients = usePoll(api.clients, refreshKey, 15_000).data?.clients ?? []
   const viewerName = firstName(me.acting_as ?? me.name)
   const { hour } = businessClock(Math.max(0, tick))
   const company = org.find((o) => o.parent === null)?.name ?? 'the company'
@@ -40,6 +43,44 @@ export function Overview({ me, live, onReview }: Props) {
           </h1>
           <p className="greet__summary">{summary(active, graph, scopeLabel)}</p>
         </header>
+
+        <div className="glance" role="list" aria-label="At a glance">
+          {clients.length > 0 && (
+            <GlanceTile
+              label="Revenue, last 24 hours"
+              value={fmtMoney(clients.reduce((s, c) => s + (c.revenue_24h ?? 0), 0))}
+              note={`from ${clients.length} client accounts`}
+              onClick={() => onOpen('clients')}
+            />
+          )}
+          <GlanceTile
+            label="Open problems"
+            value={String(active.length)}
+            note={active.length ? `${active.filter((i) => i.escalations > 0).length} escalated` : 'All clear'}
+            tone={active.length ? 'cause' : undefined}
+            onClick={() => onOpen('map')}
+          />
+          {clients.length > 0 && (
+            <GlanceTile
+              label="Clients at risk"
+              value={String(clients.filter((c) => c.status === 'at_risk').length)}
+              note={`${clients.filter((c) => c.renewal_in_days !== null && c.renewal_in_days <= 7).length} renewals this week`}
+              tone={clients.some((c) => c.status === 'at_risk') ? 'ripple' : undefined}
+              onClick={() => onOpen('clients')}
+            />
+          )}
+          {active.some((i) => i.action) && (
+            <GlanceTile
+              label="Cost so far"
+              value={fmtMoney(
+                active.reduce((s, i) => s + Math.abs((i.action?.est_impact_per_tick ?? 0) * Math.max(1, tick - i.opened_tick)), 0),
+              )}
+              note="while problems stay open"
+              tone="cause"
+              onClick={() => onOpen('map')}
+            />
+          )}
+        </div>
 
         <section className="section" aria-labelledby="open-h">
           <h2 id="open-h" className="section__title">
@@ -195,6 +236,16 @@ function ProblemCard({ inc, tick, graph, org, me, onReview }: { inc: Incident; t
         {mine && !done ? 'Review and decide' : 'See the cause'}
       </button>
     </article>
+  )
+}
+
+function GlanceTile({ label, value, note, tone, onClick }: { label: string; value: string; note: string; tone?: 'cause' | 'ripple'; onClick: () => void }) {
+  return (
+    <button role="listitem" className={`glance__tile${tone ? ` glance__tile--${tone}` : ''}`} onClick={onClick}>
+      <span className="glance__label">{label}</span>
+      <span className="glance__value">{value}</span>
+      <span className="glance__note">{note}</span>
+    </button>
   )
 }
 

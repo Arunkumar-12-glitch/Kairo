@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Me } from '../api'
+import { api, type Account, type Me } from '../api'
 import { businessClock } from '../format'
 import { firstName, titleOf } from '../people'
 
-export type View = 'overview' | 'map' | 'audit'
+export type View = 'overview' | 'map' | 'clients' | 'audit'
+
+type NavItem = { id: View; label: string; icon: string }
+
+// Simple 20px line icons, drawn as one path each.
+const ICON: Record<View, string> = {
+  overview: 'M3 10.5 10 4l7 6.5V17H12v-4H8v4H3z',
+  map: 'M5 5.5a2 2 0 1 0 0 .1M15 14.5a2 2 0 1 0 0 .1M7 5.5h3.5a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2',
+  clients: 'M3 7h14v10H3zM7 7V4.5h6V7M3 11.5h14',
+  audit: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M8 10h5M8 13h5',
+}
 
 type Props = {
   me: Me
-  view: View
-  onView: (v: View) => void
-  canAudit: boolean
   connected: boolean
   tick: number
   onViewAs: (userId: string | null) => void
@@ -22,14 +29,48 @@ const SCENARIO_LABEL: Record<string, string> = {
   marketing_cut: 'Marketing budget cut',
 }
 
-const TABS: { id: View; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'map', label: 'Cause map' },
-  { id: 'audit', label: 'Audit log' },
-]
+type SidebarProps = { view: View; onView: (v: View) => void; canAudit: boolean; openCount: number }
 
-export function TopBar({ me, view, onView, canAudit, connected, tick, onViewAs, onSignOut }: Props) {
-  const [users, setUsers] = useState<{ id: string; name: string }[]>([])
+export function Sidebar({ view, onView, canAudit, openCount }: SidebarProps) {
+  const items: NavItem[] = [
+    { id: 'overview', label: 'Overview', icon: ICON.overview },
+    { id: 'map', label: 'Cause map', icon: ICON.map },
+    { id: 'clients', label: 'Clients', icon: ICON.clients },
+    ...(canAudit ? [{ id: 'audit' as View, label: 'Audit log', icon: ICON.audit }] : []),
+  ]
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+        <span className="brand__mark" aria-hidden>
+          <svg viewBox="0 0 32 32" width="22" height="22">
+            <path d="M7 22 L13.5 14 L18.5 18 L25 9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="25" cy="9" r="2.8" className="brand__dot" />
+          </svg>
+        </span>
+        <span className="brand__name">Kairo</span>
+      </div>
+      <nav className="nav" aria-label="Main">
+        {items.map((it) => (
+          <button
+            key={it.id}
+            className={`nav__item${view === it.id ? ' is-current' : ''}`}
+            aria-current={view === it.id ? 'page' : undefined}
+            onClick={() => onView(it.id)}
+          >
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
+              <path d={it.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{it.label}</span>
+            {it.id === 'overview' && openCount > 0 && <span className="nav__badge" aria-label={`${openCount} open problems`}>{openCount}</span>}
+          </button>
+        ))}
+      </nav>
+    </aside>
+  )
+}
+
+export function TopBar({ me, connected, tick, onViewAs, onSignOut }: Props) {
+  const [users, setUsers] = useState<Account[]>([])
   const [scenarios, setScenarios] = useState<string[]>([])
   const [simOpen, setSimOpen] = useState(false)
   const [simMsg, setSimMsg] = useState<string | null>(null)
@@ -59,43 +100,25 @@ export function TopBar({ me, view, onView, canAudit, connected, tick, onViewAs, 
     setSimOpen(false)
     try {
       await api.inject(s)
-      setSimMsg(`${SCENARIO_LABEL[s] ?? s} started. Watch the graph.`)
+      setSimMsg(`${SCENARIO_LABEL[s] ?? s} started. A problem should open within a few hours of business time.`)
     } catch (e) {
       setSimMsg(String(e))
     }
-    window.setTimeout(() => setSimMsg(null), 4000)
+    window.setTimeout(() => setSimMsg(null), 4500)
   }
 
   return (
     <>
       <header className="topbar">
-        <div className="brand">
-          <span className="brand__mark" aria-hidden>
-            <svg viewBox="0 0 32 32" width="22" height="22">
-              <path d="M7 22 L13.5 14 L18.5 18 L25 9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="25" cy="9" r="2.8" className="brand__dot" />
-            </svg>
-          </span>
-          <span className="brand__name">Kairo</span>
-        </div>
-
-        <nav className="tabs" aria-label="Main">
-          {TABS.filter((t) => t.id !== 'audit' || canAudit).map((t) => (
-            <button key={t.id} className={`tab${view === t.id ? ' is-current' : ''}`} aria-current={view === t.id ? 'page' : undefined} onClick={() => onView(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <span
+          className={`live${connected ? '' : ' live--off'}`}
+          title={connected ? 'Live demo data: one business hour passes every second' : 'Reconnecting to live data'}
+        >
+          <span className="live__dot" aria-hidden />
+          {connected ? (tick >= 0 ? businessClock(tick).label : 'Live') : 'Reconnecting'}
+        </span>
 
         <div className="topbar__right">
-          <span
-            className={`live${connected ? '' : ' live--off'}`}
-            title={connected ? 'Live demo data: one business hour passes every second' : 'Reconnecting to live data'}
-          >
-            <span className="live__dot" aria-hidden />
-            {connected ? (tick >= 0 ? businessClock(tick).label : 'Live') : 'Reconnecting'}
-          </span>
-
           {admin && scenarios.length > 0 && (
             <div className="menu" ref={simRef}>
               <button className="btn btn--quiet" aria-expanded={simOpen} aria-haspopup="menu" onClick={() => setSimOpen((o) => !o)}>
@@ -117,10 +140,7 @@ export function TopBar({ me, view, onView, canAudit, connected, tick, onViewAs, 
           {me.is_admin && (
             <label className="viewas">
               <span className="viewas__label">View as</span>
-              <select
-                value={users.find((u) => u.name === me.acting_as)?.id ?? ''}
-                onChange={(e) => onViewAs(e.target.value || null)}
-              >
+              <select value={users.find((u) => u.name === me.acting_as)?.id ?? ''} onChange={(e) => onViewAs(e.target.value || null)}>
                 <option value="">Myself</option>
                 {users
                   .filter((u) => u.id !== me.id)

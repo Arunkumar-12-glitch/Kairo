@@ -10,6 +10,7 @@ type Props = {
   readOnly: boolean
   onUpdated: (inc: Incident) => void
   canSimulate?: boolean
+  onCompare?: (id: string) => void
 }
 
 const STATUS_LABEL: Record<Incident['status'], string> = {
@@ -19,7 +20,7 @@ const STATUS_LABEL: Record<Incident['status'], string> = {
   resolved: 'Resolved',
 }
 
-export function IncidentPanel({ incidents, selectedId, onSelect, tick, readOnly, onUpdated, canSimulate }: Props) {
+export function IncidentPanel({ incidents, selectedId, onSelect, tick, readOnly, onUpdated, canSimulate, onCompare }: Props) {
   const active = incidents.filter((i) => i.status !== 'resolved')
   const inc = incidents.find((i) => i.id === selectedId) ?? active[0] ?? null
 
@@ -49,6 +50,13 @@ export function IncidentPanel({ incidents, selectedId, onSelect, tick, readOnly,
         </nav>
       )}
       <IncidentDetail key={inc.id} inc={inc} tick={tick} readOnly={readOnly} onUpdated={onUpdated} />
+      {onCompare && (
+        <div className="compare-cta">
+          <button className="btn btn--wide" onClick={() => onCompare(inc.id)}>
+            Compare what each person sees
+          </button>
+        </div>
+      )}
     </aside>
   )
 }
