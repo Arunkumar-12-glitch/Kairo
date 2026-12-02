@@ -76,5 +76,14 @@
    - Clicking a metric on the map now opens a full chart against its normal range, with a crosshair and arrow-key reading, instead of a sparkline.
    - The navigation moved to a slim sidebar: Overview, Cause map, Clients, Audit log.
 
+7. **Pass 7 (not one company, any company):**
+   - Sign-in starts with the company: Acme Foods and Northstar Cloud are listed with their sector, and an uploaded workspace opens from its private `?workspace=` link.
+   - **Try Kairo on your data**: choose a CSV or the sample, check the preview, give each column a department (guessed from its name), mark the money column. Errors say what is wrong with the file and how to fix it.
+   - **Connections** shows the map as something people own: what needs your confirmation, what waits on another department, links the data no longer supports, and what is confirmed. A hidden end reads "A metric in Product". Proposed links are dashed navy on the map, because confirming them is an action.
+   - Time comes from the workspace: business hours for templates, real dates for uploaded data ("Thu 17 Sept, 15:00").
+   - An uploaded workspace waits, paused, until its owner has reviewed the suggested links, then **Start replay**. When the data runs out the top bar says so.
+   - Status messages use a neutral notice; amber stays reserved for "affected".
+   - Unused styles from earlier passes were removed.
+
 ## Ideas worth considering (not built yet)
-- **Real data adapter:** read metrics from a warehouse table instead of the simulator, to show it runs on a real business.
+- **Live connectors:** read metrics from a database or warehouse on a schedule instead of a one-off CSV.

@@ -1506,6 +1506,18 @@ input {
 .section__bar .section__title { margin-bottom: 0; }
 .topbar .live, .topbar__note, .topbar .btn, .user, .viewas { white-space: nowrap; }
 .viewas select { max-width: 200px; }
+/* Phones: the navigation becomes a tab bar so every destination stays visible without sideways scrolling. */
+@media (max-width: 640px) {
+  .sidebar { padding: 4px 8px; gap: 0; overflow-x: visible; }
+  .sidebar .brand { display: none; }
+  .nav { flex: 1; gap: 0; }
+  .nav__item { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; height: 52px; padding: 0 2px; font-size: 11px; text-align: center; position: relative; }
+  .nav__item svg { width: 18px; height: 18px; }
+  .topbar__right { min-width: 0; }
+  .viewas select { max-width: 140px; }
+  .nav__item > span:not(.nav__badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nav__item .nav__badge { position: absolute; top: 3px; left: calc(50% + 5px); margin: 0; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+}
 @media (max-width: 1180px) {
   .topbar__note, .viewas__label, .user__title { display: none; }
   .topbar { gap: 14px; }
