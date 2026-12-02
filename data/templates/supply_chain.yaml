@@ -1,5 +1,7 @@
-name: Acme Foods (supply-chain demo)
-period: 24            # ticks per day (1 tick = 1 simulated hour)
+name: Acme Foods
+sector: Food manufacturing
+description: A food producer. Procurement buys ingredients, Production and Operations turn them into stock, Sales sells it to grocery and food-service accounts.
+period: 24            # ticks per day (1 tick = 1 business hour)
 history_ticks: 336    # 14 days of history before the demo starts
 
 org:
@@ -95,6 +97,6 @@ playbooks:
     capability: approve_action
 
 scenarios:
-  supplier_delay:  {node: supplier_delay,  shift_sigma: 27}
-  line_jam:        {node: line_speed,      shift_sigma: -12}
-  marketing_cut:   {node: marketing_spend, shift_sigma: -8}
+  supplier_delay:  {node: supplier_delay,  shift_sigma: 27,  label: Supplier delay}
+  line_jam:        {node: line_speed,      shift_sigma: -12, label: Production line jam}
+  marketing_cut:   {node: marketing_spend, shift_sigma: -8,  label: Marketing budget cut}

@@ -1,0 +1,92 @@
+name: Northstar Cloud
+sector: B2B software
+description: A subscription software company. Marketing brings in trials, Product turns them into active accounts, Engineering keeps the service fast, Customer Success keeps accounts, Finance tracks new recurring revenue.
+period: 24            # ticks per day (1 tick = 1 business hour)
+history_ticks: 336    # 14 days of history before the demo starts
+
+org:
+  - {id: northstar,   name: Northstar Cloud,  parent: null}
+  - {id: marketing,   name: Marketing,        parent: northstar}
+  - {id: product,     name: Product,          parent: northstar}
+  - {id: engineering, name: Engineering,      parent: northstar}
+  - {id: success,     name: Customer Success, parent: northstar}
+  - {id: finance,     name: Finance,          parent: northstar}
+
+roles:
+  ceo:     [view, edit_params, approve_action, export, admin]
+  manager: [view, edit_params, approve_action]
+  analyst: [view]
+
+users:
+  - {id: ceo,      name: Jordan (CEO),                  password: demo, grants: [{role: ceo,     org: northstar}]}
+  - {id: eng_mgr,  name: Elena (Engineering Mgr),       password: demo, grants: [{role: manager, org: engineering}]}
+  - {id: prod_mgr, name: Noah (Product Mgr),            password: demo, grants: [{role: manager, org: product}]}
+  - {id: mkt_mgr,  name: Marco (Marketing Mgr),         password: demo, grants: [{role: manager, org: marketing}]}
+  - {id: cs_mgr,   name: Ines (Customer Success Mgr),   password: demo, grants: [{role: manager, org: success}]}
+  - {id: cs_agent, name: Tariq (Support Agent),         password: demo, grants: [{role: analyst, org: success}]}
+  - {id: fin_an,   name: Mina (Finance Analyst),        password: demo, grants: [{role: analyst, org: finance}]}
+
+employees:
+  - {id: e_jordan, name: Jordan Reyes,  title: Chief executive,           org: northstar,   user: ceo}
+  - {id: e_elena,  name: Elena Popova,  title: Engineering manager,       org: engineering, user: eng_mgr, manager: e_jordan}
+  - {id: e_noah,   name: Noah Fischer,  title: Product manager,           org: product,     user: prod_mgr, manager: e_jordan}
+  - {id: e_marco,  name: Marco Bianchi, title: Marketing manager,         org: marketing,   user: mkt_mgr, manager: e_jordan}
+  - {id: e_ines,   name: Ines Duarte,   title: Customer success manager,  org: success,     user: cs_mgr, manager: e_jordan}
+  - {id: e_tariq,  name: Tariq Aziz,    title: Support agent,             org: success,     user: cs_agent, manager: e_ines}
+  - {id: e_lena,   name: Lena Hoffmann, title: Account manager,           org: success,     manager: e_ines}
+  - {id: e_mina,   name: Mina Cho,      title: Finance analyst,           org: finance,     user: fin_an, manager: e_jordan}
+
+clients:
+  - {id: c_atlas,   name: Atlas Logistics,  segment: Enterprise, region: Europe,        org: success, account_manager: e_lena,  share: 0.21, since: 2021, renewal_day: 17}
+  - {id: c_brightway, name: Brightway Health, segment: Enterprise, region: North America, org: success, account_manager: e_lena, share: 0.18, since: 2022, renewal_day: 31}
+  - {id: c_kestrel, name: Kestrel Bank,     segment: Enterprise, region: Europe,        org: success, account_manager: e_ines,  share: 0.15, since: 2020, renewal_day: 45}
+  - {id: c_orbit,   name: Orbit Retail,     segment: Mid-market, region: Asia Pacific,  org: success, account_manager: e_lena,  share: 0.09, since: 2023, renewal_day: 16}
+  - {id: c_pine,    name: Pine Studios,     segment: Mid-market, region: North America, org: success, account_manager: e_ines,  share: 0.07, since: 2023, renewal_day: 60}
+
+# sim: intercept / noise_sd / season_amp are used by the simulator only.
+metrics:
+  - {id: ad_spend,         name: Ad spend,          unit: USD,      org: marketing,   sim: {intercept: 800,  noise_sd: 30,  season_amp: 120}}
+  - {id: docs_visits,      name: Docs visits,       unit: visits,   org: product,     sim: {intercept: 600,  noise_sd: 25,  season_amp: 80}}
+  - {id: trials,           name: Trial signups,     unit: trials,   org: marketing,   sim: {intercept: 40,   noise_sd: 1.2}}
+  - {id: api_latency,      name: API response time, unit: ms,       org: engineering, sim: {intercept: 180,  noise_sd: 6}}
+  - {id: error_rate,       name: Error rate,        unit: "%",      org: engineering, sim: {intercept: 1.0,  noise_sd: 0.05}}
+  - {id: cloud_cost,       name: Cloud cost,        unit: USD,      org: engineering, sim: {intercept: 300,  noise_sd: 10,  season_amp: 40}}
+  - {id: activations,      name: Activated accounts, unit: accounts, org: product,    sim: {intercept: 22,   noise_sd: 0.8}}
+  - {id: support_tickets,  name: Support tickets,   unit: tickets,  org: success,     sim: {intercept: 30,   noise_sd: 1.5}}
+  - {id: churned_accounts, name: Cancelled accounts, unit: accounts, org: success,    sim: {intercept: 3,    noise_sd: 0.2}}
+  - {id: new_mrr,          name: New recurring revenue, unit: USD,  org: finance,     value_per_unit: 1.0, sim: {intercept: 4400, noise_sd: 60}}
+
+# coef is used by the simulator only. lag is [min, max] (or a single int).
+# declared: false = true in the simulated world but not on the declared map; Kairo should suggest it.
+edges:
+  - {from: ad_spend,         to: trials,           lag: 2, coef: 0.02}
+  - {from: docs_visits,      to: trials,           lag: 1, coef: 0.03, declared: false}
+  - {from: trials,           to: activations,      lag: 3, coef: 0.5}
+  - {from: api_latency,      to: error_rate,       lag: 1, coef: 0.01}
+  - {from: error_rate,       to: activations,      lag: 1, coef: -4}
+  - {from: error_rate,       to: support_tickets,  lag: 2, coef: 10}
+  - {from: activations,      to: new_mrr,          lag: 2, coef: 180}
+  - {from: support_tickets,  to: churned_accounts, lag: 4, coef: 0.05}
+  - {from: churned_accounts, to: new_mrr,          lag: 1, coef: -400}
+
+playbooks:
+  - id: latency-regression
+    match: {root_metric: api_latency, direction: up}
+    action: "Roll back the most recent API release and page the on-call engineer. {root_name} is {root_delta_pct}% above normal."
+    capability: approve_action
+  - id: error-spike
+    match: {root_metric: error_rate, direction: up}
+    action: "Open an incident in Engineering and pause deployments until errors recover. {root_name} is {root_delta_pct}% above normal."
+    capability: approve_action
+  - id: ad-budget-cut
+    match: {root_metric: ad_spend, direction: down}
+    action: "Restore the campaign budget or confirm the cut was intended. {root_name} is {root_delta_pct}% below normal."
+    capability: approve_action
+  - id: generic
+    match: {}
+    action: "Investigate {root_name}: it moved {root_delta_pct}% from its normal level."
+    capability: approve_action
+
+scenarios:
+  latency_regression: {node: api_latency, shift_sigma: 25, label: Slow API release}
+  ad_budget_cut:      {node: ad_spend,    shift_sigma: -9, label: Ad budget cut}
