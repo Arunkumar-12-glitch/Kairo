@@ -21,7 +21,7 @@ users:
   - {id: proc_mgr,  name: Priya (Procurement Mgr),   password: demo, grants: [{role: manager, org: procurement}]}
   - {id: ops_mgr,   name: Omar (Operations Mgr),     password: demo, grants: [{role: manager, org: operations}]}
   - {id: sales_mgr, name: Sam (Sales Mgr),           password: demo, grants: [{role: manager, org: sales}]}
-  - {id: sales_an,  name: Asha (Sales Analyst),      password: demo, grants: [{role: analyst, org: sales}]}
+  - {id: sales_an,  name: Asha (Sales analyst),      password: demo, grants: [{role: analyst, org: sales}]}
 
 # The people who work in each unit. `user` links an employee to a sign-in account; `manager` is who
 # they report to. Status is one of active, on_leave or remote.

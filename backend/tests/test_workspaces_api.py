@@ -98,6 +98,8 @@ def test_upload_flow(client):
     assert ws_id not in [w["id"] for w in client.get("/workspaces").json()]   # private
     w = client.get("/workspace", headers=h).json()
     assert not w["simulated"] and w["start"] == "2026-09-01T00:00:00" and w["scenarios"] == []
+    assert w["paused"]  # the replay waits until the owner has reviewed the suggested links
+    assert client.post("/workspace/replay", headers=h).json() == {"paused": False}
     links = client.get("/links", headers=h).json()["links"]
     assert {(x["from"]["id"], x["to"]["id"]) for x in links} == {
         ("payment_errors", "checkout_success"), ("checkout_success", "paid_orders"), ("paid_orders", "revenue")}

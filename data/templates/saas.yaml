@@ -23,8 +23,8 @@ users:
   - {id: prod_mgr, name: Noah (Product Mgr),            password: demo, grants: [{role: manager, org: product}]}
   - {id: mkt_mgr,  name: Marco (Marketing Mgr),         password: demo, grants: [{role: manager, org: marketing}]}
   - {id: cs_mgr,   name: Ines (Customer Success Mgr),   password: demo, grants: [{role: manager, org: success}]}
-  - {id: cs_agent, name: Tariq (Support Agent),         password: demo, grants: [{role: analyst, org: success}]}
-  - {id: fin_an,   name: Mina (Finance Analyst),        password: demo, grants: [{role: analyst, org: finance}]}
+  - {id: cs_agent, name: Tariq (Support agent),         password: demo, grants: [{role: analyst, org: success}]}
+  - {id: fin_an,   name: Mina (Finance analyst),        password: demo, grants: [{role: analyst, org: finance}]}
 
 employees:
   - {id: e_jordan, name: Jordan Reyes,  title: Chief executive,           org: northstar,   user: ceo}

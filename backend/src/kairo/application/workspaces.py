@@ -23,8 +23,12 @@ class Workspace:
     kind: str                       # "demo" | "upload"
     created: float = field(default_factory=time.time)
     lock: threading.RLock = field(default_factory=threading.RLock)
+    # Uploads wait for their owner to review the suggested links before the replay starts.
+    paused: bool = False
 
-    def advance(self, n: int = 1) -> None:
+    def advance(self, n: int = 1, *, force: bool = False) -> None:
+        if self.paused and not force:
+            return
         with self.lock:
             self.platform.advance(n)
 

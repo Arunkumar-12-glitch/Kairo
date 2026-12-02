@@ -19,7 +19,7 @@ from typing import Any
 import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from kairo.adapters.duckdb_store import DuckDBStore
@@ -33,6 +33,7 @@ from kairo.core.access import Capability, has_capability_anywhere
 
 ALGO = "HS256"
 DEV_SECRET = "dev-secret-change-me"
+SAMPLES = {p.name: p for p in (TEMPLATES_DIR.parent / "samples").glob("*.csv")}  # fixed allow-list
 log = logging.getLogger("kairo")
 
 
@@ -261,7 +262,18 @@ def create_app(platform: Platform | None = None, *, registry: Registry | None = 
             view = c.pl.workspace_view(c.p)
         if not demo:
             view["scenarios"] = []
-        return {"id": c.ws.id, "kind": c.ws.kind, **view}
+        return {"id": c.ws.id, "kind": c.ws.kind, "paused": c.ws.paused, **view}
+
+    @app.post("/workspace/replay")
+    def start_replay(c: Ctx = Depends(ctx)) -> dict[str, Any]:
+        if c.p.acting_as or not has_capability_anywhere(c.p.real, Capability.ADMIN):
+            raise PermissionDenied("admin only")
+        with c.ws.lock:
+            if c.ws.paused:
+                c.ws.paused = False
+                c.pl._audit(c.p.real.id, "data.replay_started", "platform", "0", {"tick": c.pl.tick})
+                c.pl.bus.publish("workspace.updated", data={})
+        return {"paused": c.ws.paused}
 
     @app.get("/org")
     def org(c: Ctx = Depends(ctx)) -> list[dict[str, Any]]:
@@ -294,6 +306,13 @@ def create_app(platform: Platform | None = None, *, registry: Registry | None = 
             return c.pl.clients_view(c.p)
 
     # ---- uploads ------------------------------------------------------------
+    @app.get("/samples/{name}")
+    def sample(name: str) -> Response:
+        if name not in SAMPLES:
+            raise NotFound(name)
+        return Response(SAMPLES[name].read_bytes(), media_type="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
     if uploads:
         @app.post("/workspaces/preview")
         def preview(body: PreviewBody, request: Request) -> dict[str, Any]:
@@ -318,7 +337,7 @@ def create_app(platform: Platform | None = None, *, registry: Registry | None = 
             pl = Platform(sc, DuckDBStore(), sc.make_source(), explainer=explainer_from_env(),
                           settings=Settings(propose_limit=max(12, 3 * len(sc.graph.metrics))))
             pl.bootstrap()
-            ws = reg.add(Workspace(Registry.new_upload_id(), pl, "upload"))
+            ws = reg.add(Workspace(Registry.new_upload_id(), pl, "upload", paused=True))
             c = Ctx(ws, Principal(pl.user("owner")))
             return {"token": issue(ws, c.p), "me": me_view(c), "workspace": ws.id}
 
@@ -423,7 +442,7 @@ def create_app(platform: Platform | None = None, *, registry: Registry | None = 
         @app.post("/sim/advance")
         def advance(body: AdvanceBody, c: Ctx = Depends(ctx)) -> dict[str, Any]:
             _admin(c)
-            c.ws.advance(max(1, min(body.ticks, 200)))
+            c.ws.advance(max(1, min(body.ticks, 200)), force=True)
             return {"tick": c.pl.tick}
 
         @app.get("/sim/scenarios")
