@@ -1,0 +1,77 @@
+"""kairo db bootstrap | kairo db migrate | kairo api"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+def bootstrap(superuser_url: str, database: str, owner_password: str | None, app_password: str | None) -> None:
+    """Create the two roles and the database. Run once per environment with a superuser connection."""
+    engine = create_engine(superuser_url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as conn:
+        for role, extra, password in (("kairo_owner", "BYPASSRLS", owner_password), ("kairo_app", "", app_password)):
+            exists = conn.execute(text("select 1 from pg_roles where rolname = :r"), {"r": role}).first()
+            verb = "alter" if exists else "create"
+            pw = " password :pw" if password else ""
+            conn.execute(text(f"{verb} role {role} login {extra}{pw}"), {"pw": password} if password else {})
+        if not conn.execute(text("select 1 from pg_database where datname = :d"), {"d": database}).first():
+            conn.execute(text(f'create database "{database}" owner kairo_owner'))
+    engine.dispose()
+    db_url = make_url(superuser_url).set(database=database)
+    engine = create_engine(db_url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as conn:
+        conn.execute(text("revoke create on schema public from public"))
+        conn.execute(text("alter schema public owner to kairo_owner"))
+    engine.dispose()
+
+
+def migrate(owner_url: str, revision: str = "head") -> None:
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.attributes["url"] = owner_url
+    command.upgrade(cfg, revision)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="kairo")
+    sub = parser.add_subparsers(dest="command", required=True)
+    db = sub.add_parser("db").add_subparsers(dest="db_command", required=True)
+    b = db.add_parser("bootstrap", help="create roles and database (superuser)")
+    b.add_argument("--superuser-url", default=os.environ.get("KAIRO_SUPERUSER_DATABASE_URL"))
+    b.add_argument("--database", default="kairo")
+    db.add_parser("migrate", help="apply migrations as kairo_owner")
+    api = sub.add_parser("api", help="run the HTTP API")
+    api.add_argument("--host", default="127.0.0.1")
+    api.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args(argv)
+
+    if args.command == "db" and args.db_command == "bootstrap":
+        if not args.superuser_url:
+            sys.exit("Set --superuser-url or KAIRO_SUPERUSER_DATABASE_URL")
+        bootstrap(args.superuser_url, args.database, os.environ.get("KAIRO_OWNER_PASSWORD"),
+                  os.environ.get("KAIRO_APP_PASSWORD"))
+    elif args.command == "db" and args.db_command == "migrate":
+        url = os.environ.get("KAIRO_OWNER_DATABASE_URL")
+        if not url:
+            sys.exit("Set KAIRO_OWNER_DATABASE_URL")
+        migrate(url)
+    elif args.command == "api":
+        import uvicorn
+
+        from kairo.http.app import create_app
+        from kairo.shared.config import Settings
+
+        uvicorn.run(create_app(Settings.from_env()), host=args.host, port=args.port, proxy_headers=True)
+
+
+if __name__ == "__main__":
+    main()

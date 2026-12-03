@@ -152,7 +152,7 @@ password_reset(token_hash, tenant_id, user_id, expires_at, used_at)
 -- tenancy
 branding(tenant_id pk, display_name, logo_asset_id, seed_color, updated_at)
 asset(id, tenant_id, kind, content_type, bytes, sha256)            -- logos; raster only, size-capped
-org_unit(id, tenant_id, parent_id, name, path ltree, created_at)    unique(tenant_id, parent_id, name)
+org_unit(id, tenant_id, parent_id, name, path text "/root-id/child-id/", created_at)  unique(tenant_id, parent_id, lower(name))
 
 -- access
 role(id, tenant_id null=built-in, key, name, description, based_on, created_at)
@@ -213,7 +213,7 @@ One policy module, `access.policy`, is the only place that decides (ADR-004).
   `pages.view`, `pages.edit`, `pages.publish`, `pages.manage_defaults`, `models.manage`, `audit.view`,
   `audit.export`, `support.approve`, `sandbox.control`.
 * **Scope.** A role assignment is `(user, role, org_unit)`. It applies to the unit and every unit below it
-  (`ltree` `<@`). Root-only permissions (members, roles, branding, sources, audit, support, sandbox) are
+  (`path like ancestor.path || '%'`). Root-only permissions (members, roles, branding, sources, audit, support, sandbox) are
   effective only from an assignment at the root unit; the role editor refuses to save such a role for a unit
   scope.
 * **Built-in roles**: Owner (all, root), Admin (all but ownership transfer), Manager (view + act + links +

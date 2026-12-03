@@ -12,7 +12,7 @@ assigned at a node of a tree and inherited downward are relationship-based acces
 
 ## Decision
 A fixed permission catalog in code; built-in roles; custom roles cloned from built-ins; role assignments
-`(user, role, org_unit)` inherited down the `ltree` subtree; root-only permissions; page grants to a user, unit or the
+`(user, role, org_unit)` inherited down the unit subtree (a materialised id path matched by prefix; `ltree` was dropped because it is not available on every Postgres build we target, including the embedded test server); root-only permissions; page grants to a user, unit or the
 whole tenant. One module `access.policy` exposes `check`, `visible_units` (a SQL filter) and `explain`. Every route
 declares a requirement; invisible → 404, visible-but-denied → 403; deny by default.
 
