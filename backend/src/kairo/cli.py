@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--superuser-url", default=os.environ.get("KAIRO_SUPERUSER_DATABASE_URL"))
     b.add_argument("--database", default="kairo")
     db.add_parser("migrate", help="apply migrations as kairo_owner")
+    oa = sub.add_parser("openapi", help="write the OpenAPI document (the frontend generates its types from it)")
+    oa.add_argument("--out", default="-")
     api = sub.add_parser("api", help="run the HTTP API")
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8000)
@@ -64,6 +66,19 @@ def main(argv: list[str] | None = None) -> None:
         if not url:
             sys.exit("Set KAIRO_OWNER_DATABASE_URL")
         migrate(url)
+    elif args.command == "openapi":
+        import json
+
+        from kairo.http.app import create_app
+        from kairo.shared.config import Settings
+
+        # No connection is opened: the engine connects lazily.
+        app = create_app(Settings("postgresql+psycopg://kairo_app@localhost/kairo", None, "http://localhost"))
+        doc = json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
+        if args.out == "-":
+            sys.stdout.write(doc)
+        else:
+            Path(args.out).write_text(doc, encoding="utf-8")
     elif args.command == "api":
         import uvicorn
 
