@@ -1,0 +1,165 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--line-1);
+  stroke-width: 1;
+}
+
+.yLabel,
+.xLabel {
+  font: var(--type-small);
+  font-size: 0.75rem;
+  fill: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.band {
+  fill: var(--bg-sunken);
+}
+
+:root[data-color-mode='dark'] .band {
+  fill: oklch(1 0 0 / 0.06);
+}
+
+.window {
+  fill: var(--affected-bg);
+  opacity: 0.55;
+}
+
+.cause .window {
+  fill: var(--cause-bg);
+}
+
+.line {
+  fill: none;
+  stroke: var(--fg-1);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.off {
+  fill: none;
+  stroke: var(--affected-line);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.cause .off {
+  stroke: var(--cause-line);
+}
+
+.cross {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.hoverDot {
+  fill: var(--fg-1);
+  stroke: var(--bg-surface);
+  stroke-width: 2px;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  min-width: 150px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-overlay);
+  pointer-events: none;
+}
+
+.tipTime {
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.tipValue {
+  font: var(--type-figure-m);
+}
+
+.tipRange {
+  font: var(--type-small);
+  color: var(--fg-3);
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.keyBand {
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line-2);
+}
+
+.toggle {
+  font: inherit;
+  font-weight: 650;
+  color: var(--brand-fg);
+  background: none;
+  border: 0;
+  padding: var(--space-2);
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.tableWrap {
+  max-height: 320px;
+  overflow: auto;
+  border-top: 1px solid var(--line-1);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-small);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-plane);
+  font-weight: 700;
+}
+
+.empty {
+  color: var(--fg-3);
+  padding: var(--space-8) 0;
+}

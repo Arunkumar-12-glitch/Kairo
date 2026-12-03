@@ -16,11 +16,13 @@ interface Props {
   actions?: ReactNode
   /** "headline" for overview-style screens that state the company's position; "title" for everything else. */
   size?: 'headline' | 'title'
+  /** Below the title and stats, still on the band: the route trace of the problem the headline is about. */
+  children?: ReactNode
 }
 
 /** The top of every screen inside the company-colour band, joined to the navigation bar above it.
  *  Holds the screen's single h1. */
-export function FieldHeader({ title, context, description, stats, actions, size = 'title' }: Props) {
+export function FieldHeader({ title, context, description, stats, actions, size = 'title', children }: Props) {
   return (
     <header className={`${styles.field} ${size === 'headline' ? styles.headline : styles.titled}`}>
       <div className={styles.inner}>
@@ -45,6 +47,7 @@ export function FieldHeader({ title, context, description, stats, actions, size 
             ))}
           </dl>
         )}
+        {children && <div className={styles.extra}>{children}</div>}
       </div>
     </header>
   )

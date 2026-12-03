@@ -9,8 +9,14 @@ import {
 } from '@tanstack/react-router'
 
 import { sessionQuery } from '../api/session'
+import { CauseMap } from '../screens/CauseMap'
+import { Data, MetricsTab } from '../screens/Data'
+import { Metric } from '../screens/Metric'
 import { NotFound } from '../screens/NotFound'
 import { Overview } from '../screens/Overview'
+import { Problem } from '../screens/Problem'
+import { Problems } from '../screens/Problems'
+import { Sandbox } from '../screens/Sandbox'
 import { SignIn } from '../screens/SignIn'
 import { SignUp } from '../screens/SignUp'
 import { applyTheme } from '../theme/colorMode'
@@ -75,7 +81,30 @@ const pageRoute = createRoute({
   component: Overview,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, signUpRoute, appRoute.addChildren([pageRoute])])
+const problemsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/problems',
+  validateSearch: (search: Record<string, unknown>): { show?: 'mine' | 'resolved' } => ({
+    show: search.show === 'mine' || search.show === 'resolved' ? search.show : undefined,
+  }),
+  component: Problems,
+})
+
+const problemRoute = createRoute({ getParentRoute: () => appRoute, path: '/problems/$id', component: Problem })
+const mapRoute = createRoute({ getParentRoute: () => appRoute, path: '/map', component: CauseMap })
+const dataRoute = createRoute({ getParentRoute: () => appRoute, path: '/data', component: Data })
+const metricsTabRoute = createRoute({ getParentRoute: () => dataRoute, path: '/', component: MetricsTab })
+const metricRoute = createRoute({ getParentRoute: () => appRoute, path: '/data/metrics/$id', component: Metric })
+const sandboxRoute = createRoute({ getParentRoute: () => appRoute, path: '/sandbox', component: Sandbox })
+
+const routeTree = rootRoute.addChildren([
+  signInRoute,
+  signUpRoute,
+  appRoute.addChildren([
+    pageRoute, problemsRoute, problemRoute, mapRoute, dataRoute.addChildren([metricsTabRoute]), metricRoute,
+    sandboxRoute,
+  ]),
+])
 
 export function makeRouter(queryClient: QueryClient) {
   return createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent', scrollRestoration: true,

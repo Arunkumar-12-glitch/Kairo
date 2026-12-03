@@ -140,6 +140,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["list_links_api_v1_links_get"];
+        put?: never;
+        /** Declare Link */
+        post: operations["declare_link_api_v1_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/links/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest Links */
+        post: operations["suggest_links_api_v1_links_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/links/{link_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Link */
+        post: operations["confirm_link_api_v1_links__link_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/links/{link_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Link */
+        post: operations["reject_link_api_v1_links__link_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cause Map */
+        get: operations["cause_map_api_v1_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Metrics */
+        get: operations["list_metrics_api_v1_metrics_get"];
+        put?: never;
+        /** Create Metric */
+        post: operations["create_metric_api_v1_metrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/{metric_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Metric */
+        get: operations["get_metric_api_v1_metrics__metric_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Metric */
+        patch: operations["update_metric_api_v1_metrics__metric_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/metrics/{metric_id}/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metric Problems */
+        get: operations["metric_problems_api_v1_metrics__metric_id__problems_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/{metric_id}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metric Series */
+        get: operations["metric_series_api_v1_metrics__metric_id__series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org-units": {
         parameters: {
             query?: never;
@@ -153,6 +309,281 @@ export interface paths {
          *     where a cause lies even when its data is outside the reader's view.
          */
         get: operations["list_units_api_v1_org_units_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overview/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Departments
+         * @description Each visible department with up to four featured metrics drawn against their normal band.
+         */
+        get: operations["departments_api_v1_overview_departments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overview/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_overview_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Problems */
+        get: operations["list_problems_api_v1_problems_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems/{problem_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Problem */
+        get: operations["get_problem_api_v1_problems__problem_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems/{problem_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge */
+        post: operations["acknowledge_api_v1_problems__problem_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems/{problem_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_problems__problem_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems/{problem_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare */
+        get: operations["compare_api_v1_problems__problem_id__compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems/{problem_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Feedback */
+        post: operations["feedback_api_v1_problems__problem_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problems/{problem_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_api_v1_problems__problem_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sandbox */
+        get: operations["get_sandbox_api_v1_sandbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/faults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Fault */
+        post: operations["start_fault_api_v1_sandbox_faults_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/faults/{fault_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Fault */
+        post: operations["stop_fault_api_v1_sandbox_faults__fault_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Feed */
+        patch: operations["update_feed_api_v1_sandbox_feed_patch"];
+        trace?: never;
+    };
+    "/api/v1/sandbox/feed/jump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Jump */
+        post: operations["jump_api_v1_sandbox_feed_jump_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset */
+        post: operations["reset_api_v1_sandbox_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream */
+        get: operations["stream_api_v1_stream_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -189,6 +620,21 @@ export interface components {
             /** Units */
             units: components["schemas"]["UnitPermissionsOut"][];
         };
+        /** ActionOut */
+        ActionOut: {
+            /** Metric */
+            metric?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** ApproveIn */
+        ApproveIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** AssignmentOut */
         AssignmentOut: {
             /**
@@ -213,12 +659,166 @@ export interface components {
             /** Seed Color */
             seed_color: string;
         };
+        /** CauseOut */
+        CauseOut: {
+            /** Metric Id */
+            metric_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Unit Name */
+            unit_name: string;
+            /** Visible */
+            visible: boolean;
+        };
         /** CompanyOut */
         CompanyOut: {
             /** Name */
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** CompareOut */
+        CompareOut: {
+            /** Can Act */
+            can_act: boolean;
+            problem: components["schemas"]["ProblemOut"] | null;
+            user: components["schemas"]["PersonRef"];
+            /** Visible */
+            visible: boolean;
+        };
+        /** ContributionOut */
+        ContributionOut: {
+            /** Name */
+            name: string;
+            /** Share Pct */
+            share_pct: number;
+        };
+        /** CountOut */
+        CountOut: {
+            /** Count */
+            count: number;
+        };
+        /** DepartmentOut */
+        DepartmentOut: {
+            lead: components["schemas"]["PersonRef"] | null;
+            /** Metrics */
+            metrics: components["schemas"]["StripOut"][];
+            /** Name */
+            name: string;
+            /** Start */
+            start: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "cause" | "affected" | "healthy";
+            /** Step */
+            step: number;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+        };
+        /** FaultIn */
+        FaultIn: {
+            /** Fault */
+            fault: string;
+        };
+        /** FaultOut */
+        FaultOut: {
+            /** Department */
+            department: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Metric */
+            metric: string;
+            /** Running Id */
+            running_id: string | null;
+        };
+        /** FeedOut */
+        FeedOut: {
+            /** Scenario */
+            scenario: string;
+            /** Scenario Name */
+            scenario_name: string;
+            /** Sector */
+            sector: string;
+            /**
+             * Sim Now
+             * Format: date-time
+             */
+            sim_now: string;
+            /** Speed */
+            speed: number;
+            /** Speeds */
+            speeds: number[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "paused";
+            /** Step Seconds */
+            step_seconds: number;
+        };
+        /** FeedPatch */
+        FeedPatch: {
+            /** Speed */
+            speed?: number | null;
+            /** Status */
+            status?: ("running" | "paused") | null;
+        };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "wrong" | "partial";
+        };
+        /** GroundTruthOut */
+        GroundTruthOut: {
+            /** Confidence */
+            confidence: string | null;
+            /** Detected */
+            detected: boolean;
+            /** Detected After Steps */
+            detected_after_steps: number | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Fault */
+            fault: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Metric */
+            metric: string | null;
+            /** Problem Id */
+            problem_id: string | null;
+            /** Problem Number */
+            problem_number: number | null;
+            /** Root Correct */
+            root_correct: boolean | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -232,6 +832,124 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** JumpIn */
+        JumpIn: {
+            /** Hours */
+            hours: number;
+        };
+        /** LaneOut */
+        LaneOut: {
+            /** Name */
+            name: string;
+            /** Nodes */
+            nodes: components["schemas"]["MapNodeOut"][];
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+        };
+        /** LinkEndOut */
+        LinkEndOut: {
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Visible */
+            visible: boolean;
+        };
+        /** LinkIn */
+        LinkIn: {
+            /**
+             * Cause Metric Id
+             * Format: uuid
+             */
+            cause_metric_id: string;
+            /**
+             * Effect Metric Id
+             * Format: uuid
+             */
+            effect_metric_id: string;
+            /**
+             * Lag Max
+             * @default 1
+             */
+            lag_max: number;
+            /**
+             * Lag Min
+             * @default 0
+             */
+            lag_min: number;
+        };
+        /** LinkOut */
+        LinkOut: {
+            /** Can Confirm */
+            can_confirm: boolean;
+            /** Can Reject */
+            can_reject: boolean;
+            cause: components["schemas"]["LinkEndOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided By */
+            decided_by: string | null;
+            effect: components["schemas"]["LinkEndOut"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lag Max */
+            lag_max: number;
+            /** Lag Min */
+            lag_min: number;
+            /** P Value */
+            p_value: number | null;
+            /**
+             * Provenance
+             * @enum {string}
+             */
+            provenance: "declared" | "data_suggested";
+            /** Sides */
+            sides: components["schemas"]["LinkSideOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved" | "rejected";
+            /**
+             * Validation
+             * @enum {string}
+             */
+            validation: "supported" | "unsupported" | "untestable" | "unvalidated";
+        };
+        /** LinkSideOut */
+        LinkSideOut: {
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Yours */
+            yours: boolean;
         };
         /** LogInIn */
         LogInIn: {
@@ -258,6 +976,428 @@ export interface components {
              */
             status: "signed_in" | "choose_company";
         };
+        /** MapEdgeOut */
+        MapEdgeOut: {
+            /**
+             * Cause
+             * Format: uuid
+             */
+            cause: string;
+            /**
+             * Effect
+             * Format: uuid
+             */
+            effect: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lag Max */
+            lag_max: number;
+            /** Lag Min */
+            lag_min: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "approved";
+            /** Validation */
+            validation: string;
+        };
+        /** MapNodeOut */
+        MapNodeOut: {
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "normal" | "cause" | "affected" | "no_data";
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
+        /** MapOut */
+        MapOut: {
+            /** Edges */
+            edges: components["schemas"]["MapEdgeOut"][];
+            /** Hidden Departments */
+            hidden_departments: number;
+            /** Lanes */
+            lanes: components["schemas"]["LaneOut"][];
+            /** Paths */
+            paths: string[][];
+        };
+        /** MetricIn */
+        MetricIn: {
+            /**
+             * Aggregation
+             * @default sum
+             * @enum {string}
+             */
+            aggregation: "sum" | "mean" | "last";
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Direction
+             * @default neutral
+             * @enum {string}
+             */
+            direction: "up_good" | "down_good" | "neutral";
+            /**
+             * Featured
+             * @default false
+             */
+            featured: boolean;
+            /**
+             * Granularity Seconds
+             * @default 3600
+             * @enum {integer}
+             */
+            granularity_seconds: 60 | 300 | 900 | 3600 | 86400;
+            /** Key */
+            key?: string | null;
+            /**
+             * Min Delta Pct
+             * @default 5
+             */
+            min_delta_pct: number;
+            /** Name */
+            name: string;
+            /**
+             * Org Unit Id
+             * Format: uuid
+             */
+            org_unit_id: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Value Per Unit
+             * @default 0
+             */
+            value_per_unit: number;
+        };
+        /** MetricOut */
+        MetricOut: {
+            /**
+             * Aggregation
+             * @enum {string}
+             */
+            aggregation: "sum" | "mean" | "last";
+            /** Archived */
+            archived: boolean;
+            /** Description */
+            description: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up_good" | "down_good" | "neutral";
+            /** Featured */
+            featured: boolean;
+            /** Granularity Seconds */
+            granularity_seconds: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source" | "model";
+            /** Last At */
+            last_at?: string | null;
+            /** Last Value */
+            last_value?: number | null;
+            /** Min Delta Pct */
+            min_delta_pct: number;
+            /** Name */
+            name: string;
+            /**
+             * Org Unit Id
+             * Format: uuid
+             */
+            org_unit_id: string;
+            /**
+             * Status
+             * @default no_data
+             * @enum {string}
+             */
+            status: "normal" | "cause" | "affected" | "no_data";
+            /** Unit */
+            unit: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Value Per Unit */
+            value_per_unit: number;
+        };
+        /** MetricPatch */
+        MetricPatch: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Description */
+            description?: string | null;
+            /** Direction */
+            direction?: ("up_good" | "down_good" | "neutral") | null;
+            /** Featured */
+            featured?: boolean | null;
+            /** Min Delta Pct */
+            min_delta_pct?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Org Unit Id */
+            org_unit_id?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value Per Unit */
+            value_per_unit?: number | null;
+        };
+        /** MoneyOut */
+        MoneyOut: {
+            /** Change Pct */
+            change_pct: number | null;
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /** Value 24H */
+            value_24h: number;
+        };
+        /** OutsideOut */
+        OutsideOut: {
+            /** Lead Name */
+            lead_name: string | null;
+            /** Unit Name */
+            unit_name: string;
+        };
+        /** OwnerOut */
+        OwnerOut: {
+            /** Name */
+            name: string | null;
+            /** Unit Name */
+            unit_name: string | null;
+            /** User Id */
+            user_id: string | null;
+        };
+        /** PersonRef */
+        PersonRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PointOut */
+        PointOut: {
+            /** Baseline */
+            baseline: number | null;
+            /** High */
+            high: number | null;
+            /** Low */
+            low: number | null;
+            /**
+             * Ts
+             * Format: date-time
+             */
+            ts: string;
+            /** Value */
+            value: number | null;
+        };
+        /** ProblemMetricOut */
+        ProblemMetricOut: {
+            /** Delta Pct */
+            delta_pct: number;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Onset
+             * Format: date-time
+             */
+            onset: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "cause" | "affected" | "noticed";
+            /** Unit */
+            unit: string;
+            /** Unit Name */
+            unit_name: string;
+            /** Z */
+            z: number;
+        };
+        /** ProblemOut */
+        ProblemOut: {
+            action: components["schemas"]["ActionOut"] | null;
+            /** Can Act */
+            can_act: boolean;
+            cause: components["schemas"]["CauseOut"] | null;
+            /** Confidence */
+            confidence: ("High" | "Medium" | "Low") | null;
+            /** Confidence Reason */
+            confidence_reason: string;
+            /** Contributions */
+            contributions: components["schemas"]["ContributionOut"][];
+            /** Cost */
+            cost: number;
+            /** Due At */
+            due_at: string | null;
+            /** Escalation Level */
+            escalation_level: number;
+            /** Granularity Seconds */
+            granularity_seconds: number;
+            /** Hidden Metrics */
+            hidden_metrics: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Metrics */
+            metrics: components["schemas"]["ProblemMetricOut"][];
+            /** Narrative */
+            narrative: string;
+            /** Narrative Source */
+            narrative_source: string;
+            /** Needs You */
+            needs_you: boolean;
+            /** Next Action */
+            next_action: ("acknowledge" | "approve" | "resolve") | null;
+            /** Number */
+            number: number;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            outside_scope: components["schemas"]["OutsideOut"] | null;
+            owner: components["schemas"]["OwnerOut"] | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Root Metric Id */
+            root_metric_id: string | null;
+            /** Sandbox */
+            sandbox: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "actioned" | "resolved";
+            /** Target Metric Id */
+            target_metric_id: string | null;
+            /** Timeline */
+            timeline: components["schemas"]["TimelineOut"][];
+            /** Title */
+            title: string;
+            /** Trace */
+            trace: components["schemas"]["TraceStepOut"][];
+            /** Unexplained Pct */
+            unexplained_pct: number;
+            /** Unit Ids */
+            unit_ids: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProblemRowOut */
+        ProblemRowOut: {
+            /** Can Act */
+            can_act: boolean;
+            cause: components["schemas"]["CauseOut"] | null;
+            /** Confidence */
+            confidence: ("High" | "Medium" | "Low") | null;
+            /** Cost */
+            cost: number;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Needs You */
+            needs_you: boolean;
+            /** Number */
+            number: number;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            owner: components["schemas"]["OwnerOut"] | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Sandbox */
+            sandbox: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "actioned" | "resolved";
+            /** Title */
+            title: string;
+            /** Trace */
+            trace: components["schemas"]["TraceStepOut"][];
+            /** Unit Ids */
+            unit_ids: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SandboxOut */
+        SandboxOut: {
+            /** Description */
+            description: string;
+            /** Faults */
+            faults: components["schemas"]["FaultOut"][];
+            feed: components["schemas"]["FeedOut"];
+            /** Ground Truth */
+            ground_truth: components["schemas"]["GroundTruthOut"][];
+        };
+        /** SeriesOut */
+        SeriesOut: {
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /** Points */
+            points: components["schemas"]["PointOut"][];
+            /** Step */
+            step: number;
+        };
         /** SessionOut */
         SessionOut: {
             branding: components["schemas"]["BrandingOut"];
@@ -280,8 +1420,20 @@ export interface components {
             name: string;
             /** Password */
             password: string;
+            /**
+             * Scenario
+             * @default retail
+             * @enum {string}
+             */
+            scenario: "retail" | "saas" | "manufacturing";
             /** Slug */
             slug: string;
+            /**
+             * Start
+             * @default empty
+             * @enum {string}
+             */
+            start: "empty" | "sample";
         };
         /** SlugCheckOut */
         SlugCheckOut: {
@@ -291,6 +1443,51 @@ export interface components {
             problem?: string | null;
             /** Slug */
             slug: string;
+        };
+        /** StripOut */
+        StripOut: {
+            /** Change Pct */
+            change_pct: number | null;
+            /** High */
+            high: (number | null)[];
+            /** Low */
+            low: (number | null)[];
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Onset Index */
+            onset_index: number | null;
+            /** Points */
+            points: (number | null)[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "normal" | "cause" | "affected" | "no_data";
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Data At */
+            data_at: string | null;
+            feed: components["schemas"]["FeedOut"] | null;
+            /** Metrics Normal */
+            metrics_normal: number;
+            /** Metrics Watched */
+            metrics_watched: number;
+            money: components["schemas"]["MoneyOut"] | null;
+            /** Needs You Count */
+            needs_you_count: number;
+            /** Open Count */
+            open_count: number;
+            top: components["schemas"]["ProblemRowOut"] | null;
         };
         /** TenantOut */
         TenantOut: {
@@ -307,6 +1504,44 @@ export interface components {
             slug: string;
             /** Time Zone */
             time_zone: string;
+        };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Data At */
+            data_at: string | null;
+            /** Detail */
+            detail: string | null;
+            /** Kind */
+            kind: string;
+        };
+        /** TraceStepOut */
+        TraceStepOut: {
+            /** Change */
+            change: string | null;
+            /** Department */
+            department: string;
+            /** Id */
+            id: string;
+            /** Metric */
+            metric: string;
+            /** Metric Id */
+            metric_id: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "cause" | "affected" | "noticed" | "hidden";
+            /** Unit Id */
+            unit_id: string;
+            /** When */
+            when: string | null;
         };
         /** UnitOut */
         UnitOut: {
@@ -563,6 +1798,356 @@ export interface operations {
             };
         };
     };
+    list_links_api_v1_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"][];
+                };
+            };
+        };
+    };
+    declare_link_api_v1_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_links_api_v1_links_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountOut"];
+                };
+            };
+        };
+    };
+    confirm_link_api_v1_links__link_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_link_api_v1_links__link_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cause_map_api_v1_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+        };
+    };
+    list_metrics_api_v1_metrics_get: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_metric_api_v1_metrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetricIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_metric_api_v1_metrics__metric_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_metric_api_v1_metrics__metric_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetricPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metric_problems_api_v1_metrics__metric_id__problems_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemRowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metric_series_api_v1_metrics__metric_id__series_get: {
+        parameters: {
+            query?: {
+                to?: string | null;
+                steps?: number;
+            };
+            header?: never;
+            path: {
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_units_api_v1_org_units_get: {
         parameters: {
             query?: never;
@@ -580,6 +2165,462 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UnitOut"][];
                 };
+            };
+        };
+    };
+    departments_api_v1_overview_departments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentOut"][];
+                };
+            };
+        };
+    };
+    summary_api_v1_overview_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+        };
+    };
+    list_problems_api_v1_problems_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                unit?: string | null;
+                mine?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemRowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_problem_api_v1_problems__problem_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v1_problems__problem_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_problems__problem_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_v1_problems__problem_id__compare_get: {
+        parameters: {
+            query?: {
+                users?: string[];
+            };
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feedback_api_v1_problems__problem_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_v1_problems__problem_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sandbox_api_v1_sandbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxOut"];
+                };
+            };
+        };
+    };
+    start_fault_api_v1_sandbox_faults_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_fault_api_v1_sandbox_faults__fault_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fault_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_feed_api_v1_sandbox_feed_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    jump_api_v1_sandbox_feed_jump_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JumpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_api_v1_sandbox_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxOut"];
+                };
+            };
+        };
+    };
+    stream_api_v1_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

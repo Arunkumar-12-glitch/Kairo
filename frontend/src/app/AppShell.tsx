@@ -1,23 +1,58 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button as AriaButton, Dialog, Modal, ModalOverlay } from 'react-aria-components'
 
 import { api, call } from '../api/client'
-import { type Session, useSession } from '../api/session'
+import { useLiveUpdates } from '../api/live'
+import { sandboxQuery } from '../api/queries'
+import { type Session, can, useSession } from '../api/session'
+import { dateTime } from '../domain/format'
+import { SPEED_LABEL, useSandboxControls } from '../domain/sandbox'
 import { type ColorModePreference, colorModePreference, setColorModePreference } from '../theme/colorMode'
 import { Avatar, Icon, Menu, MenuItem, MenuSection } from '../ui'
 import styles from './AppShell.module.css'
 
 interface NavEntry {
   label: string
-  to: '/p/$slug'
-  params: { slug: string }
+  to: string
+  params?: Record<string, string>
 }
 
-/** Screens appear here as their slices land, and only for people who hold a permission inside them. */
-function navEntries(_session: Session): NavEntry[] {
-  return [{ label: 'Overview', to: '/p/$slug', params: { slug: 'overview' } }]
+/** Screens appear only for people who hold a permission inside them. */
+function navEntries(session: Session): NavEntry[] {
+  const entries: NavEntry[] = [{ label: 'Overview', to: '/p/$slug', params: { slug: 'overview' } }]
+  if (can(session, 'problems.view')) entries.push({ label: 'Problems', to: '/problems' })
+  if (can(session, 'metrics.view')) entries.push({ label: 'Cause map', to: '/map' }, { label: 'Data', to: '/data' })
+  if (session.tenant.mode === 'sandbox') entries.push({ label: 'Sandbox', to: '/sandbox' })
+  return entries
+}
+
+/** A thin strip under the bar in sandbox companies: simulated time and the clock, from every screen. */
+function SandboxBar({ session }: { session: Session }) {
+  const sb = useQuery(sandboxQuery)
+  const { feed } = useSandboxControls()
+  const f = sb.data?.feed
+  if (!f) return null
+  const running = f.status === 'running'
+  return (
+    <div className={styles.sandbox} role="region" aria-label="Sandbox clock">
+      <div className={styles.sandboxInner}>
+        <span className={styles.sandboxTag}>Sandbox</span>
+        <span>Simulated data · <span className="num">{dateTime(f.sim_now)}</span></span>
+        <span className={styles.sandboxState}>{running ? `Running, ${SPEED_LABEL[String(f.speed)]?.toLowerCase() ?? `${f.speed}×`}` : 'Paused'}</span>
+        <span className={styles.sandboxActions}>
+          {can(session, 'sandbox.control') && (
+            <button type="button" className={styles.sandboxButton} disabled={feed.isPending}
+              onClick={() => feed.mutate({ status: running ? 'paused' : 'running' })}>
+              {running ? 'Pause' : 'Start'}
+            </button>
+          )}
+          <Link to="/sandbox" className={styles.sandboxLink}>Controls</Link>
+        </span>
+      </div>
+    </div>
+  )
 }
 
 function TenantMark({ session }: { session: Session }) {
@@ -98,7 +133,8 @@ function NavLinks({ session, className, onNavigate }: { session: Session; classN
     <ul role="list" className={className}>
       {navEntries(session).map((e) => (
         <li key={e.label}>
-          <Link to={e.to} params={e.params} onClick={onNavigate} activeProps={{ 'aria-current': 'page' }}>
+          <Link to={e.to} params={e.params} onClick={onNavigate} activeProps={{ 'aria-current': 'page' }}
+            activeOptions={{ exact: e.to === '/p/$slug' }}>
             {e.label}
           </Link>
         </li>
@@ -109,6 +145,7 @@ function NavLinks({ session, className, onNavigate }: { session: Session; classN
 
 export function AppShell() {
   const session = useSession()
+  const live = useLiveUpdates()
   const [drawerOpen, setDrawerOpen] = useState(false)
   return (
     <div className={styles.shell}>
@@ -129,6 +166,10 @@ export function AppShell() {
           </div>
         </div>
       </header>
+      {session.tenant.mode === 'sandbox' && <SandboxBar session={session} />}
+      {live === 'reconnecting' && (
+        <div className={styles.offline} role="status">Reconnecting… What you see may be out of date.</div>
+      )}
       <ModalOverlay isOpen={drawerOpen} onOpenChange={setDrawerOpen} isDismissable className={styles.drawerOverlay}>
         <Modal className={styles.drawer}>
           <Dialog aria-label="Navigation" className={styles.drawerDialog}>

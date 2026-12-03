@@ -102,3 +102,11 @@
   font-weight: 700;
   margin-left: var(--space-3);
 }
+
+.extra {
+  margin-top: var(--space-7);
+}
+
+.extra a {
+  color: inherit;
+}

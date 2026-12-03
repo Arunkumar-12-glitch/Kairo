@@ -1,0 +1,61 @@
+.strip {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.band {
+  fill: var(--bg-sunken);
+}
+
+:root[data-color-mode='dark'] .band {
+  fill: oklch(1 0 0 / 0.06);
+}
+
+.line {
+  fill: none;
+  stroke: var(--fg-2);
+  stroke-width: 1.75px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.off {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cause .off {
+  stroke: var(--cause-line);
+}
+
+.affected .off {
+  stroke: var(--affected-line);
+}
+
+.dot {
+  fill: var(--fg-1);
+}
+
+.dotOff {
+  fill: var(--fg-1);
+}
+
+.cause .dotOff {
+  fill: var(--cause-line);
+}
+
+.affected .dotOff {
+  fill: var(--affected-line);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  font: var(--type-small);
+  color: var(--fg-3);
+  background: var(--bg-sunken);
+  border-radius: var(--radius-s);
+}

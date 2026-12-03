@@ -239,3 +239,64 @@
   outline: none;
   min-width: 0;
 }
+
+.sandbox {
+  background: var(--sandbox-bg);
+  color: var(--sandbox-fg);
+  border-bottom: 1px solid var(--line-2);
+  font: var(--type-small);
+}
+
+.sandboxInner {
+  max-width: var(--content-max);
+  padding: var(--space-3) var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.sandboxTag {
+  font: var(--type-label);
+  font-stretch: var(--stretch-label);
+  background: var(--sandbox-fg);
+  color: var(--sandbox-bg);
+  padding: 1px var(--space-3);
+  border-radius: var(--radius-s);
+}
+
+.sandboxState {
+  font-weight: 650;
+}
+
+.sandboxActions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.sandboxButton {
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  padding: 1px var(--space-4);
+  cursor: pointer;
+}
+
+.sandboxLink {
+  color: inherit;
+  font-weight: 700;
+}
+
+.offline {
+  background: var(--affected-bg);
+  color: var(--affected-fg);
+  font: var(--type-small);
+  font-weight: 650;
+  text-align: center;
+  padding: var(--space-3) var(--gutter);
+}
