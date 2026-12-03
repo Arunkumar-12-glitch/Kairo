@@ -1,0 +1,261 @@
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+
+@media (min-width: 768px) {
+  .shell {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+}
+
+.skip {
+  position: absolute;
+  left: var(--space-3);
+  top: -100px;
+  z-index: 10;
+  padding: var(--space-3) var(--space-5);
+  background: var(--bg-surface);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-overlay);
+}
+
+.skip:focus {
+  top: var(--space-3);
+}
+
+.sidebar {
+  display: none;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--line-1);
+}
+
+@media (min-width: 768px) {
+  .sidebar { display: block; }
+}
+
+.sidebarInner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-4);
+  gap: var(--space-6);
+}
+
+.tenant {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  min-width: 0;
+}
+
+.tenantMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-s);
+  background: var(--brand-bg);
+  color: var(--fg-on-brand);
+  font-weight: 700;
+}
+
+.tenantName {
+  font: var(--type-body-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav {
+  flex: 1;
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  color: var(--fg-2);
+  text-decoration: none;
+  font-weight: 520;
+}
+
+.navItem:hover {
+  background: var(--bg-hover);
+  color: var(--fg-1);
+}
+
+.navItem[aria-current='page'] {
+  background: var(--brand-subtle);
+  color: var(--fg-1);
+  font-weight: 620;
+}
+
+.navItem[aria-current='page'] svg {
+  color: var(--brand-fg);
+}
+
+.sidebarFooter {
+  border-top: 1px solid var(--line-1);
+  padding-top: var(--space-4);
+}
+
+.userButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.userButton[data-hovered],
+.userButton[data-pressed] {
+  background: var(--bg-hover);
+}
+
+.userButton[data-focus-visible] {
+  outline: 2px solid var(--focus-ring);
+}
+
+.userText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.userName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userTitle {
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.userChevron {
+  color: var(--fg-3);
+}
+
+.menuName {
+  font-weight: 600;
+}
+
+.menuMeta {
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--line-1);
+}
+
+@media (min-width: 768px) {
+  .topbar { display: none; }
+}
+
+.menuButton,
+.drawerClose {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  cursor: pointer;
+}
+
+.menuButton[data-focus-visible],
+.drawerClose[data-focus-visible] {
+  outline: 2px solid var(--focus-ring);
+}
+
+.drawerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: oklch(0.2 0.02 250 / 0.4);
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(300px, 85vw);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+.drawer[data-entering] {
+  animation: slide var(--dur-open) var(--ease);
+}
+
+@keyframes slide {
+  from { transform: translateX(-100%); }
+}
+
+.drawerDialog {
+  height: 100%;
+  outline: none;
+  position: relative;
+}
+
+.drawerClose {
+  position: absolute;
+  right: var(--space-3);
+  top: var(--space-3);
+}
+
+.main {
+  outline: none;
+  min-width: 0;
+}
+
+.content {
+  max-width: var(--content-max);
+  padding: var(--space-8) var(--space-5);
+}
+
+@media (min-width: 768px) {
+  .content {
+    padding: var(--space-9) var(--space-8);
+  }
+}
+
+.menuCheck {
+  flex: none;
+  width: 16px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--fg-2);
+}

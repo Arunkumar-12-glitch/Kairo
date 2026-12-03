@@ -55,7 +55,7 @@ that and read as a mock-up. Revised:
 | Ink | `oklch(0.25 0.015 250)` | `oklch(0.93 0.006 250)` | Primary text |
 | Cobalt (default brand seed) | `oklch(0.49 0.17 268)` | generated ramp | Actions, focus, selection |
 | Cause | `oklch(0.55 0.19 25)` | `oklch(0.68 0.17 25)` | Origin of a problem |
-| Affected | `oklch(0.70 0.15 65)` | `oklch(0.76 0.14 70)` | Metrics a problem reached |
+| Affected (marks) | `oklch(0.67 0.15 62)` (3.1:1 on white; 0.70 measured 2.8:1) | `oklch(0.76 0.14 70)` | Metrics a problem reached |
 
 ## 3. Tokens
 

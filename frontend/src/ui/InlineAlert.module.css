@@ -1,0 +1,30 @@
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line-2);
+  background: var(--bg-sunken);
+  color: var(--fg-1);
+}
+
+.alert svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.error {
+  background: var(--cause-bg);
+  border-color: transparent;
+}
+.error svg { color: var(--cause-fg); }
+
+.warning {
+  background: var(--affected-bg);
+  border-color: transparent;
+}
+.warning svg { color: var(--affected-fg); }
+
+.title {
+  font: var(--type-body-strong);
+}

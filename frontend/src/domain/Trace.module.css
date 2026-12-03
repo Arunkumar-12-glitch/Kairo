@@ -1,0 +1,94 @@
+.trace {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  --dot: 14px;
+  --spine-x: calc(var(--dot) / 2);
+}
+
+.node {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.dot {
+  flex: none;
+  width: var(--dot);
+  height: var(--dot);
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 2.5px solid var(--affected-line);
+  background: var(--bg-surface);
+}
+
+.cause .dot {
+  border-color: var(--cause-line);
+  background: var(--cause-line);
+}
+
+.noticed .dot {
+  background: var(--affected-line);
+}
+
+.hidden .dot {
+  border-color: var(--line-strong);
+  border-style: dashed;
+}
+
+.segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--dot) + var(--space-4));
+}
+
+.spine {
+  position: absolute;
+  left: calc(var(--spine-x) - 1px);
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--affected-line);
+}
+
+/* The segment leaving the cause carries the cause colour; no gradients (design-system §2). */
+.cause + .step .spine {
+  background: var(--cause-line);
+}
+
+.hidden .spine {
+  background: none;
+  border-left: 2px dashed var(--line-strong);
+}
+
+.lag {
+  font: var(--type-small);
+  color: var(--fg-3);
+}
+
+.metric {
+  font: var(--type-body-strong);
+}
+
+.hidden .metric {
+  font-weight: 420;
+  color: var(--fg-2);
+}
+
+.meta {
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.cause .change {
+  color: var(--cause-fg);
+  font-weight: 600;
+}
+
+.affected .change,
+.noticed .change {
+  color: var(--affected-fg);
+  font-weight: 600;
+}

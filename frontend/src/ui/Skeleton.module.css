@@ -1,0 +1,14 @@
+.skeleton {
+  display: block;
+  border-radius: var(--radius-s);
+  background: var(--bg-hover);
+  animation: pulse 1.4s var(--ease) infinite alternate;
+}
+
+@keyframes pulse {
+  to { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}

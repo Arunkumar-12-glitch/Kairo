@@ -1,0 +1,15 @@
+.avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  background: oklch(0.92 0.03 var(--avatar-h));
+  color: oklch(0.35 0.06 var(--avatar-h));
+}
+
+:root[data-color-mode='dark'] .avatar {
+  background: oklch(0.35 0.04 var(--avatar-h));
+  color: oklch(0.92 0.03 var(--avatar-h));
+}

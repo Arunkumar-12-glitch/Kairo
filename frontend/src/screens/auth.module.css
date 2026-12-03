@@ -1,0 +1,37 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.title {
+  font: var(--type-title);
+  letter-spacing: var(--track-title);
+}
+
+.lead {
+  color: var(--fg-2);
+}
+
+.alt {
+  color: var(--fg-2);
+  margin-top: var(--space-3);
+}
+
+.available {
+  color: var(--good-fg);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}

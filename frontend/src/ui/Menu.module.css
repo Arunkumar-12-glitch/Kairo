@@ -1,0 +1,60 @@
+.popover {
+  min-width: 220px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-overlay);
+  padding: var(--space-2);
+  outline: none;
+}
+
+.popover[data-entering] {
+  animation: open var(--dur-open) var(--ease);
+}
+
+@keyframes open {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.menu {
+  outline: none;
+}
+
+.header {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--line-1);
+  margin-bottom: var(--space-2);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  outline: none;
+  color: var(--fg-1);
+}
+
+.item[data-focused] {
+  background: var(--bg-hover);
+}
+
+.item svg {
+  color: var(--fg-2);
+}
+
+.section {
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.sectionHeader {
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
