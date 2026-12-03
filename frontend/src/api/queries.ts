@@ -83,3 +83,35 @@ export const EVENT_KEYS: Record<string, readonly (readonly string[])[]> = {
   'branding.changed': [['session']],
   'support.changed': [['support'], ['session']],
 }
+
+export type Member = Schemas['MemberOut']
+export type MemberDetail = Schemas['MemberDetailOut']
+export type DepartmentAdmin = Schemas['DepartmentAdminOut']
+export type Role = Schemas['RoleOut']
+export type PermissionInfo = Schemas['PermissionOut']
+
+export const membersQuery = queryOptions({
+  queryKey: ['people', 'members'],
+  queryFn: () => call(api.GET('/api/v1/members')),
+})
+
+export const memberQuery = (id: string) => queryOptions({
+  queryKey: ['people', 'member', id],
+  queryFn: () => call(api.GET('/api/v1/members/{user_id}', { params: { path: { user_id: id } } })),
+})
+
+export const departmentsAdminQuery = queryOptions({
+  queryKey: ['people', 'departments'],
+  queryFn: () => call(api.GET('/api/v1/departments')),
+})
+
+export const rolesQuery = queryOptions({
+  queryKey: ['people', 'roles'],
+  queryFn: () => call(api.GET('/api/v1/roles')),
+})
+
+export const permissionsQuery = queryOptions({
+  queryKey: ['people', 'permissions'],
+  queryFn: () => call(api.GET('/api/v1/permissions')),
+  staleTime: Infinity,
+})

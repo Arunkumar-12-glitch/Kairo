@@ -300,3 +300,15 @@
   text-align: center;
   padding: var(--space-3) var(--gutter);
 }
+
+.viewAs {
+  background: var(--bg-inverse);
+  color: var(--fg-inverse);
+  font: var(--type-small);
+}
+
+.viewAs .sandboxButton {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}

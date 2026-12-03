@@ -108,3 +108,28 @@
 .reveal[data-focus-visible] {
   outline: 2px solid var(--focus-ring);
 }
+
+.selectControl {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--space-8);
+  cursor: pointer;
+  font: inherit;
+  color: var(--fg-1);
+}
+
+.selectControl::after {
+  content: '';
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid var(--fg-2);
+  border-bottom: 1.75px solid var(--fg-2);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}

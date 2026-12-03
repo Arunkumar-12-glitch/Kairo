@@ -6,7 +6,7 @@ import { Button as AriaButton, Dialog, Modal, ModalOverlay } from 'react-aria-co
 import { api, call } from '../api/client'
 import { useLiveUpdates } from '../api/live'
 import { sandboxQuery } from '../api/queries'
-import { type Session, can, useSession } from '../api/session'
+import { type Session, can, refreshSession, useSession } from '../api/session'
 import { dateTime } from '../domain/format'
 import { SPEED_LABEL, useSandboxControls } from '../domain/sandbox'
 import { type ColorModePreference, colorModePreference, setColorModePreference } from '../theme/colorMode'
@@ -24,8 +24,37 @@ function navEntries(session: Session): NavEntry[] {
   const entries: NavEntry[] = [{ label: 'Overview', to: '/p/$slug', params: { slug: 'overview' } }]
   if (can(session, 'problems.view')) entries.push({ label: 'Problems', to: '/problems' })
   if (can(session, 'metrics.view')) entries.push({ label: 'Cause map', to: '/map' }, { label: 'Data', to: '/data' })
+  if (can(session, 'org.view')) entries.push({ label: 'People', to: '/people' })
   if (session.tenant.mode === 'sandbox') entries.push({ label: 'Sandbox', to: '/sandbox' })
   return entries
+}
+
+/** While an admin views as someone, every screen says so and offers the way back (design §5, view-as). */
+function ViewAsBar({ session }: { session: Session }) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const stop = useMutation({
+    mutationFn: () => call(api.DELETE('/api/v1/auth/view-as')),
+    onSuccess: async () => {
+      const who = session.viewing_as?.id
+      await refreshSession(queryClient)
+      await queryClient.resetQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
+      if (who) await navigate({ to: '/people/$id', params: { id: who } })
+    },
+  })
+  if (!session.viewing_as) return null
+  return (
+    <div className={styles.viewAs} role="region" aria-label="Viewing as">
+      <div className={styles.sandboxInner}>
+        <span>You're seeing Kairo as <strong>{session.viewing_as.name}</strong>. Nothing can be changed.</span>
+        <span className={styles.sandboxActions}>
+          <button type="button" className={styles.sandboxButton} onClick={() => stop.mutate()} disabled={stop.isPending}>
+            Stop viewing as {session.viewing_as.name.split(' ')[0]}
+          </button>
+        </span>
+      </div>
+    </div>
+  )
 }
 
 /** A thin strip under the bar in sandbox companies: simulated time and the clock, from every screen. */
@@ -166,6 +195,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
+      <ViewAsBar session={session} />
       {session.tenant.mode === 'sandbox' && <SandboxBar session={session} />}
       {live === 'reconnecting' && (
         <div className={styles.offline} role="status">Reconnecting… What you see may be out of date.</div>

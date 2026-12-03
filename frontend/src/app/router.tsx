@@ -9,13 +9,17 @@ import {
 } from '@tanstack/react-router'
 
 import { sessionQuery } from '../api/session'
+import { AcceptInvite } from '../screens/AcceptInvite'
 import { CauseMap } from '../screens/CauseMap'
 import { Data, MetricsTab } from '../screens/Data'
+import { Member } from '../screens/Member'
 import { Metric } from '../screens/Metric'
 import { NotFound } from '../screens/NotFound'
 import { Overview } from '../screens/Overview'
+import { DepartmentsTab, MembersTab, People, RolesTab } from '../screens/People'
 import { Problem } from '../screens/Problem'
 import { Problems } from '../screens/Problems'
+import { ForgotPassword, ResetPassword } from '../screens/ResetPassword'
 import { Sandbox } from '../screens/Sandbox'
 import { SignIn } from '../screens/SignIn'
 import { SignUp } from '../screens/SignUp'
@@ -59,6 +63,10 @@ const signUpRoute = createRoute({
   component: SignUp,
 })
 
+const inviteRoute = createRoute({ getParentRoute: () => rootRoute, path: '/invite/$token', component: AcceptInvite })
+const forgotRoute = createRoute({ getParentRoute: () => rootRoute, path: '/reset', component: ForgotPassword })
+const resetRoute = createRoute({ getParentRoute: () => rootRoute, path: '/reset/$token', component: ResetPassword })
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
@@ -95,14 +103,22 @@ const mapRoute = createRoute({ getParentRoute: () => appRoute, path: '/map', com
 const dataRoute = createRoute({ getParentRoute: () => appRoute, path: '/data', component: Data })
 const metricsTabRoute = createRoute({ getParentRoute: () => dataRoute, path: '/', component: MetricsTab })
 const metricRoute = createRoute({ getParentRoute: () => appRoute, path: '/data/metrics/$id', component: Metric })
+const peopleRoute = createRoute({ getParentRoute: () => appRoute, path: '/people', component: People })
+const membersRoute = createRoute({ getParentRoute: () => peopleRoute, path: '/', component: MembersTab })
+const departmentsRoute = createRoute({ getParentRoute: () => peopleRoute, path: '/departments', component: DepartmentsTab })
+const rolesRoute = createRoute({ getParentRoute: () => peopleRoute, path: '/roles', component: RolesTab })
+const memberRoute = createRoute({ getParentRoute: () => appRoute, path: '/people/$id', component: Member })
 const sandboxRoute = createRoute({ getParentRoute: () => appRoute, path: '/sandbox', component: Sandbox })
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
   signUpRoute,
+  inviteRoute,
+  forgotRoute,
+  resetRoute,
   appRoute.addChildren([
     pageRoute, problemsRoute, problemRoute, mapRoute, dataRoute.addChildren([metricsTabRoute]), metricRoute,
-    sandboxRoute,
+    sandboxRoute, peopleRoute.addChildren([membersRoute, departmentsRoute, rolesRoute]), memberRoute,
   ]),
 ])
 

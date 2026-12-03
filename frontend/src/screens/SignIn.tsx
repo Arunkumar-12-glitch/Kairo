@@ -86,6 +86,9 @@ export function SignIn() {
           </Button>
         </div>
         <p className={s.alt}>
+          <Link to="/reset">Forgot your password?</Link>
+        </p>
+        <p className={s.alt}>
           New to Kairo? <Link to="/signup">Create a company</Link>
         </p>
       </Form>
