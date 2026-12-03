@@ -1,4 +1,4 @@
-"""kairo db bootstrap | kairo db migrate | kairo api"""
+"""kairo db bootstrap | kairo db migrate | kairo api | kairo worker | kairo openapi"""
 from __future__ import annotations
 
 import argparse
@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> None:
     api = sub.add_parser("api", help="run the HTTP API")
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8000)
+    api.add_argument("--with-worker", action="store_true",
+                     help="also run the worker in this process (single-container deployments)")
+    sub.add_parser("worker", help="run the worker: sandbox feeds, analysis, escalation, clean-up")
     args = parser.parse_args(argv)
 
     if args.command == "db" and args.db_command == "bootstrap":
@@ -85,7 +88,27 @@ def main(argv: list[str] | None = None) -> None:
         from kairo.http.app import create_app
         from kairo.shared.config import Settings
 
-        uvicorn.run(create_app(Settings.from_env()), host=args.host, port=args.port, proxy_headers=True)
+        settings = Settings.from_env()
+        if args.with_worker:
+            from kairo.shared.db import Database
+            from kairo.worker.loop import start_in_thread
+
+            start_in_thread(Database(settings.database_url, pool_size=3))
+        uvicorn.run(create_app(settings), host=args.host, port=args.port, proxy_headers=True)
+    elif args.command == "worker":
+        import logging
+        import signal
+        import threading
+
+        from kairo.shared.config import Settings
+        from kairo.shared.db import Database
+        from kairo.worker.loop import Worker
+
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+        stop = threading.Event()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, lambda *_: stop.set())
+        Worker(Database(Settings.from_env().database_url, pool_size=3)).run(stop)
 
 
 if __name__ == "__main__":

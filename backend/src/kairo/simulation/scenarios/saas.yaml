@@ -1,0 +1,56 @@
+# Northstar Cloud: a fictional B2B software company. Hourly data.
+key: saas
+name: Northstar Cloud
+sector: B2B software
+description: A subscription software company with marketing, product, engineering, customer success and finance.
+granularity_seconds: 3600
+history_days: 28
+units:
+  - {key: marketing,   name: Marketing,         lead: {name: Grace Ito,     title: VP Marketing}}
+  - {key: product,     name: Product,           lead: {name: Daniel Brooks, title: Head of Product}}
+  - {key: engineering, name: Engineering,       lead: {name: Mei Chen,      title: Engineering Manager}}
+  - {key: success,     name: Customer Success,  lead: {name: Omar Haddad,   title: Head of Customer Success}}
+  - {key: finance,     name: Finance,           lead: {name: Rosa Alvarez,  title: CFO}}
+people:
+  - {name: Felix Wagner, title: Support Engineer, unit: success, role: viewer}
+  - {name: Nina Rossi,   title: Data Scientist,   unit: product, role: analyst}
+metrics:
+  - {key: ad_spend, name: Ad spend, unit: USD, unit_key: marketing, direction: neutral, featured: true,
+     root: {level: 640, daily: 0.3, weekly: 0.06, noise: 0.04}}
+  - {key: trial_signups, name: Trial sign-ups, unit: trials, unit_key: marketing, direction: up_good, featured: true,
+     linear: {base: 42, terms: [{from: ad_spend, coef: 0.03, lag: 1}, {from: docs_uptime, coef: 0.6, lag: 0}],
+              noise: 0.07, daily: 0.4, weekly: 0.06}}
+  - {key: api_latency_ms, name: API latency, unit: ms, unit_key: engineering, direction: down_good, featured: true,
+     root: {level: 180, noise: 0.04, daily: 0.15}}
+  - {key: error_rate, name: Error rate, unit: "%", unit_key: engineering, direction: down_good, featured: true,
+     linear: {base: 0.4, terms: [{from: api_latency_ms, coef: 0.004, lag: 0}], noise: 0.08}}
+  - {key: docs_uptime, name: Docs uptime, unit: "%", unit_key: engineering, direction: up_good,
+     root: {level: 99.9, noise: 0.0005, floor: 0, cap: 100}}
+  - {key: activation_rate, name: Trial activation, unit: "%", unit_key: product, direction: up_good, featured: true,
+     linear: {base: 34, terms: [{from: api_latency_ms, coef: -0.05, lag: 2}], noise: 0.03}}
+  - {key: active_users, name: Active users, unit: users, unit_key: product, direction: up_good, featured: true,
+     linear: {base: 5200, terms: [{from: error_rate, coef: -900, lag: 1}], noise: 0.02, daily: 0.5, weekly: 0.06}}
+  - {key: support_tickets, name: Support tickets, unit: tickets, unit_key: success, direction: down_good,
+     featured: true,
+     linear: {base: 24, terms: [{from: error_rate, coef: 30, lag: 1}, {from: billing_failures, coef: 0.8, lag: 1}],
+              noise: 0.08, daily: 0.3}}
+  - {key: churn_risk_accounts, name: Accounts at risk, unit: accounts, unit_key: success, direction: down_good,
+     featured: true,
+     linear: {base: 18, terms: [{from: support_tickets, coef: 0.3, lag: 6}], noise: 0.05}}
+  - {key: billing_failures, name: Failed payments, unit: payments, unit_key: finance, direction: down_good,
+     root: {level: 3, noise: 0.25}}
+  - {key: new_mrr, name: New MRR, unit: USD, unit_key: finance, direction: up_good, featured: true, money: true,
+     linear: {base: 1900, terms: [{from: trial_signups, coef: 9, lag: 6}, {from: activation_rate, coef: 40, lag: 4}],
+              noise: 0.06, daily: 0.3}}
+  - {key: collected_revenue, name: Collected revenue, unit: USD, unit_key: finance, direction: up_good, featured: true,
+     money: true,
+     linear: {base: 7200, terms: [{from: billing_failures, coef: -260, lag: 0}], noise: 0.03}}
+faults:
+  - {key: slow_release, label: Slow API after a release, metric: api_latency_ms, kind: level_shift, size: 0.9,
+     action: "Roll back the latest API release and check database query plans."}
+  - {key: ad_budget_cut, label: Ad budget cut, metric: ad_spend, kind: level_shift, size: -0.55,
+     action: "Restore the paused campaigns and check budget caps."}
+  - {key: docs_outage, label: Documentation site down, metric: docs_uptime, kind: level_shift, size: -0.3,
+     action: "Restart the docs host and put a status banner on the sign-up page."}
+  - {key: billing_failure, label: Payment provider failing, metric: billing_failures, kind: level_shift, size: 5,
+     action: "Fail over to the backup payment provider and retry failed charges."}

@@ -1,146 +1,86 @@
-"""Synthetic root-cause benchmark with known injected causes, decoys and noise.
+"""Root-cause benchmark on the sample-company simulator: every scripted fault, several seeds, known answers.
 
-Compares Kairo (declared graph + noise attribution) against two graph-free baselines on the same
-incidents: highest robust deviation (BARO-style flat ranking) and earliest onset.
-Run:  uv run python scripts/benchmark.py [--faults 100] [--normal 50] [--seed 1]
+For each scenario and fault it injects the fault into a seeded run, runs the same detection, grouping and
+explanation the worker runs, and checks whether the explanation names the metric the fault was injected into.
+A clean run of each scenario counts false alarms. No database: this measures the analytics core alone.
+
+    uv run python scripts/benchmark.py [--seeds 5] [--clean-hours 300]
 """
 from __future__ import annotations
 
 import argparse
 import sys
 import time
-from collections import defaultdict
+from datetime import UTC, datetime
 from pathlib import Path
-
-import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from kairo.adapters.duckdb_store import DuckDBStore  # noqa: E402
-from kairo.adapters.simulator import Fault, NodeSpec, Simulator  # noqa: E402
-from kairo.application.platform import Platform, Settings  # noqa: E402
-from kairo.application.template import Scenario  # noqa: E402
-from kairo.core.access import OrgTree  # noqa: E402
-from kairo.core.graph import Edge, Metric, MetricGraph  # noqa: E402
+from kairo.analytics.detection import DetectionParams, analyze_series, find_anomalies  # noqa: E402
+from kairo.analytics.graph import Edge, Metric, MetricGraph  # noqa: E402
+from kairo.analytics.incidents import group_anomalies, pick_target  # noqa: E402
+from kairo.analytics.rca import explain  # noqa: E402
+from kairo.simulation.domain import ActiveFault, generate, load_scenario, scenario_keys  # noqa: E402
 
-HISTORY, PERIOD = 336, 24
+WINDOW, PERIOD, GROUP_WINDOW, SETTLE = 336, 24, 12, 15
+START = datetime(2026, 11, 2, tzinfo=UTC)
 
 
-def random_scenario(rng: np.random.Generator, layers: int = 4, width: int = 3, hard: bool = False) -> tuple[Scenario, list[NodeSpec]]:
-    tree = OrgTree()
-    tree.add("root", "Company")
+def graph_for(sc) -> MetricGraph:  # type: ignore[no-untyped-def]
     g = MetricGraph()
-    nodes: list[NodeSpec] = []
-    ids: list[list[str]] = []
-    for L in range(layers):
-        row = []
-        for w in range(width):
-            nid = f"m{L}_{w}"
-            inter = float(rng.uniform(100, 1000))
-            sd = inter * float(rng.uniform(0.02, 0.04))
-            season = inter * 0.1 if (L == 0 and rng.random() < 0.5) else 0.0
-            nodes.append(NodeSpec(nid, inter, sd, season))
-            g.add_metric(Metric(nid, nid, "root", min_delta_pct=2.0))
-            row.append(nid)
-        ids.append(row)
-    spec = {n.id: n for n in nodes}
-    for L in range(1, layers):
-        for c in ids[L]:
-            parents = rng.choice(ids[L - 1], size=int(rng.integers(1, 3)), replace=False)
-            for p in parents:
-                lag = int(rng.integers(0, 2)) if hard else int(rng.integers(1, 4))  # hard: onsets nearly simultaneous
-                gain = rng.uniform(0.8, 2.5) if hard else rng.uniform(0.4, 0.9)    # hard: victims can out-deviate the cause
-                coef = float(rng.choice([-1, 1]) * gain * spec[c].intercept / spec[p].intercept)
-                g.add_edge(Edge(p, c, lag, lag))
-                spec[c].parents.append((p, coef, lag))
-    sc = Scenario(tree, [], {}, g, [], nodes, PERIOD, HISTORY, {}, "random")
-    return sc, nodes
+    for m in sc.metrics:
+        g.add_metric(Metric(m.key, m.name, m.unit_key))
+    for parent, child, lag in sc.edges():
+        g.add_edge(Edge(parent, child, max(0, lag - 1), lag + 1))
+    return g
 
 
-def run_case(sc: Scenario, nodes: list[NodeSpec], seed: int, fault: Fault | None, horizon_after: int) -> tuple[Platform, float]:
-    sim = Simulator(nodes, period=PERIOD, horizon=HISTORY + 200, seed=seed)
-    if fault:
-        sim.inject(fault)
-    pl = Platform(sc, DuckDBStore(), sim, settings=Settings(sla_ticks=10_000))
-    pl.bootstrap()
-    pl.advance(horizon_after, detect=False)
-    t = time.perf_counter()
-    pl.detect()
-    return pl, time.perf_counter() - t
+def analyse(values: dict, end: int, g: MetricGraph):  # type: ignore[no-untyped-def]
+    params = DetectionParams(period=PERIOD)
+    lo = end - WINDOW + 1
+    series, found = {}, []
+    for key, y in values.items():
+        a = analyze_series(y[lo:end + 1], params)
+        series[key] = a
+        found += [x for x in find_anomalies(key, a, params) if x.end >= WINDOW - 1 - params.n]
+    groups = group_anomalies(found, g, GROUP_WINDOW)
+    if not groups:
+        return None
+    group = max(groups, key=len)
+    ex = explain(pick_target(group, g), series, {a.metric_id: a for a in group}, g, WINDOW - 1)
+    return ex.root_metric_id or ex.origin_metric_id, ex.confidence.value
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--faults", type=int, default=100)
-    ap.add_argument("--normal", type=int, default=50)
-    ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--hard", action="store_true", help="near-simultaneous onsets and amplifying edges")
-    ap.add_argument("--after", type=int, default=15, help="ticks between fault onset and analysis")
-    a = ap.parse_args()
-    rng = np.random.default_rng(a.seed)
-
-    hits = defaultdict(lambda: [0, 0])   # method -> [top1, top3]
-    by_conf: dict[str, list[int]] = defaultdict(list)
-    detected = unexplained = 0
-    times: list[float] = []
-    for i in range(a.faults):
-        sc, nodes = random_scenario(rng, hard=a.hard)
-        # fault on any node that has at least one descendant (so there is a cascade to explain)
-        cand = [n.id for n in nodes if sc.graph.children(n.id)]
-        node = str(rng.choice(cand))
-        shift = float(rng.choice([-1, 1]) * (rng.uniform(12, 30) if a.hard else rng.uniform(6, 20)))
-        onset = HISTORY + 5
-        pl, dt = run_case(sc, nodes, int(rng.integers(1e9)), Fault(node, shift, onset), 5 + a.after)
-        times.append(dt)
-        incs = [x for x in pl.incidents.values() if node in x.metric_ids and x.explanation]
-        if not incs:
-            continue
-        detected += 1
-        inc = max(incs, key=lambda x: len(x.metric_ids))
-        ex = inc.explanation
-        ranked = [c.metric_id for c in ex.causes if c.share > 0]
-        ok1 = ex.root_metric_id == node
-        local = ex.root_metric_id is None and ex.origin_metric_id == node  # "it started at this metric itself"
-        ok3 = node in ranked[:3] or ok1
-        hits["kairo"][0] += ok1
-        hits["kairo"][1] += ok3
-        hits["kairo +localised"][0] += ok1 or local
-        hits["kairo +localised"][1] += ok3 or local
-        by_conf[ex.confidence.value].append(int(ok1))
-        if ex.root_metric_id is None:
-            unexplained += 1
-        an = inc.anomalies
-        flat = sorted(an, key=lambda m: -abs(an[m].peak_z))
-        early = sorted(an, key=lambda m: (an[m].onset, -abs(an[m].peak_z)))
-        for name, order in (("flat-deviation", flat), ("earliest-onset", early)):
-            hits[name][0] += order[0] == node
-            hits[name][1] += node in order[:3]
-
-    false_alarms = 0
-    for i in range(a.normal):
-        sc, nodes = random_scenario(rng, hard=a.hard)
-        sim = Simulator(nodes, period=PERIOD, horizon=HISTORY + 200, seed=int(rng.integers(1e9)))
-        pl = Platform(sc, DuckDBStore(), sim, settings=Settings(sla_ticks=10_000))
-        pl.bootstrap()
-        for _ in range(6):
-            pl.advance(10, detect=False)
-            pl.detect()
-        false_alarms += len(pl.incidents) > 0
-
-    print(f"\nKairo synthetic RCA benchmark  (seed={a.seed}, {a.faults} faults, {a.normal} normal runs)")
-    print(f"  fault detected as an incident:   {detected}/{a.faults}")
-    print(f"  {'method':<18}{'top-1':>8}{'top-3':>8}   (of {a.faults} injected faults; undetected counts as a miss)")
-    for name in ("kairo", "kairo +localised", "flat-deviation", "earliest-onset"):
-        t1, t3 = hits[name]
-        print(f"  {name:<18}{t1 / a.faults:>7.0%}{t3 / a.faults:>8.0%}")
-    print("  top-1 accuracy by confidence band (detected faults only):")
-    for band in ("High", "Medium", "Low"):
-        v = by_conf.get(band, [])
-        print(f"    {band:<7} n={len(v):<4} " + (f"{sum(v) / len(v):.0%}" if v else "-"))
-    print('  (+localised: also counts "not explained upstream, originates at the faulty metric itself" as correct)')
-    print(f"  'not explained by modelled upstream' results: {unexplained}")
-    print(f"  false alarms: {false_alarms}/{a.normal} normal runs raised an incident")
-    print(f"  detect+explain latency: median {np.median(times) * 1000:.0f} ms, p95 {np.percentile(times, 95) * 1000:.0f} ms")
+    ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--clean-hours", type=int, default=300)
+    args = ap.parse_args()
+    total = correct = detected = 0
+    started = time.perf_counter()
+    print(f"{'scenario':<14}{'fault':<22}{'injected into':<22}{'detected':>9}{'right cause':>13}")
+    for key in scenario_keys():
+        sc = load_scenario(key)
+        g = graph_for(sc)
+        for fault in sc.faults:
+            hits = right = 0
+            for seed in range(1, args.seeds + 1):
+                at = 2 * WINDOW
+                run = generate(sc, seed, at + SETTLE + 1, START, [ActiveFault(fault, at)])
+                result = analyse(run.values, at + SETTLE, g)
+                if result:
+                    hits += 1
+                    right += result[0] == fault.metric
+            total += args.seeds
+            detected += hits
+            correct += right
+            print(f"{key:<14}{fault.key:<22}{fault.metric:<22}{hits:>6}/{args.seeds}{right:>10}/{args.seeds}")
+        clean = generate(sc, 99, 2 * WINDOW + args.clean_hours, START)
+        alarms = sum(1 for end in range(2 * WINDOW, 2 * WINDOW + args.clean_hours, 6)
+                     if analyse(clean.values, end, g))
+        print(f"{key:<14}{'clean run, checked every 6 h':<44}false alarms: {alarms}")
+    print(f"\ndetected {detected}/{total}, right cause {correct}/{total} "
+          f"({100 * correct / max(total, 1):.0f}%), {time.perf_counter() - started:.1f}s")
 
 
 if __name__ == "__main__":

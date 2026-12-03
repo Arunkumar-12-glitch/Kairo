@@ -45,6 +45,10 @@ class RequestContext:
     def actor(self) -> Actor:
         return Actor("user", self.session.user_id, acting_as_id=self.session.view_as_user_id)
 
+    @property
+    def read_only(self) -> bool:
+        return self.session.view_as_user_id is not None
+
     def ensure_can_change(self) -> None:
         if self.session.view_as_user_id is not None:
             raise Forbidden("You're viewing as someone else. Stop viewing as them to make changes.")

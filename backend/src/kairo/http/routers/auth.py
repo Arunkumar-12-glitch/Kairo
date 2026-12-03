@@ -51,8 +51,11 @@ def sign_up(body: SignUpIn, request: Request, response: Response, db: Db) -> Log
     if limiter.blocked(f"ip:{ip}"):
         raise RateLimited("Too many companies created from this address. Try again later.")
     limiter.hit(f"ip:{ip}")
+    sample = body.start == "sample"
     logged_in, _ = identity.sign_up(db, identity.SignUp(body.company_name, body.slug, body.name, body.email,
-                                                         body.password), request.app.state.session_policy,
+                                                         body.password, "sandbox" if sample else "live",
+                                                         body.scenario if sample else None),
+                                    request.app.state.session_policy,
                                     ip=ip, user_agent=ua)
     _set_cookie(request, response, logged_in.token.secret)
     return LogInOut(status="signed_in")

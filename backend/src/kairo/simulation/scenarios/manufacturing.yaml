@@ -1,0 +1,54 @@
+# Acme Foods: a fictional food producer. Hourly data.
+key: manufacturing
+name: Acme Foods
+sector: Food production
+description: A food producer with procurement, production lines, operations, sales and finance.
+granularity_seconds: 3600
+history_days: 28
+units:
+  - {key: procurement, name: Procurement, lead: {name: Hannah Moore,  title: Procurement Lead}}
+  - {key: production,  name: Production,  lead: {name: Victor Santos, title: Plant Manager}}
+  - {key: operations,  name: Operations,  lead: {name: Aisha Bello,   title: Operations Manager}}
+  - {key: sales,       name: Sales,       lead: {name: Lucas Meyer,   title: Sales Director}}
+  - {key: finance,     name: Finance,     lead: {name: Clara Jensen,  title: Finance Manager}}
+people:
+  - {name: Ben Carter,  title: Shift Supervisor, unit: production, role: viewer}
+  - {name: Ivy Nguyen,  title: Supply Analyst,   unit: procurement, role: analyst}
+metrics:
+  - {key: supplier_lead_time_h, name: Supplier lead time, unit: h, unit_key: procurement, direction: down_good,
+     featured: true, root: {level: 36, noise: 0.04}}
+  - {key: raw_material_stock, name: Raw material stock, unit: t, unit_key: procurement, direction: up_good,
+     featured: true,
+     linear: {base: 420, terms: [{from: supplier_lead_time_h, coef: -6, lag: 4}], noise: 0.02}}
+  - {key: line_uptime, name: Line uptime, unit: "%", unit_key: production, direction: up_good, featured: true,
+     root: {level: 94, noise: 0.01, cap: 100}}
+  - {key: units_produced, name: Units produced, unit: units, unit_key: production, direction: up_good, featured: true,
+     linear: {base: 3100, terms: [{from: line_uptime, coef: 30, lag: 0}, {from: raw_material_stock, coef: 4, lag: 2}],
+              noise: 0.02, daily: 0.2}}
+  - {key: quality_holds, name: Quality holds, unit: batches, unit_key: production, direction: down_good,
+     root: {level: 2, noise: 0.3}}
+  - {key: units_shipped, name: Units shipped, unit: units, unit_key: operations, direction: up_good, featured: true,
+     linear: {base: 2950, terms: [{from: units_produced, coef: 0.92, lag: 3}, {from: quality_holds, coef: -120, lag: 1}],
+              noise: 0.02, daily: 0.15}}
+  - {key: on_time_delivery, name: On-time delivery, unit: "%", unit_key: operations, direction: up_good, featured: true,
+     linear: {base: 96, terms: [{from: units_shipped, coef: 0.004, lag: 1}], noise: 0.01, cap: 100}}
+  - {key: marketing_spend, name: Trade marketing spend, unit: USD, unit_key: sales, direction: neutral,
+     root: {level: 1400, weekly: 0.06, noise: 0.05}}
+  - {key: orders_received, name: Orders received, unit: units, unit_key: sales, direction: up_good, featured: true,
+     linear: {base: 3000, terms: [{from: marketing_spend, coef: 0.4, lag: 6}], noise: 0.03, daily: 0.25, weekly: 0.05}}
+  - {key: backlog, name: Order backlog, unit: units, unit_key: sales, direction: down_good, featured: true,
+     linear: {base: 800, terms: [{from: orders_received, coef: 0.5, lag: 0}, {from: units_shipped, coef: -0.6, lag: 0}],
+              noise: 0.03}}
+  - {key: revenue, name: Revenue, unit: USD, unit_key: finance, direction: up_good, featured: true, money: true,
+     linear: {base: 21000, terms: [{from: units_shipped, coef: 7, lag: 0}], noise: 0.02}}
+  - {key: penalties, name: Late delivery penalties, unit: USD, unit_key: finance, direction: down_good,
+     linear: {base: 180, terms: [{from: on_time_delivery, coef: -90, lag: 2}], noise: 0.1}}
+faults:
+  - {key: supplier_delay, label: Supplier delay, metric: supplier_lead_time_h, kind: level_shift, size: 0.8,
+     action: "Call the supplier for a firm delivery date and source the shortfall from the secondary supplier."}
+  - {key: line_jam, label: Line jam on line 2, metric: line_uptime, kind: level_shift, size: -0.2,
+     action: "Send maintenance to line 2 and move high-priority orders to line 1."}
+  - {key: quality_hold, label: Quality hold on finished goods, metric: quality_holds, kind: level_shift, size: 3,
+     action: "Release tested batches and run the hold review today."}
+  - {key: marketing_cut, label: Trade marketing paused, metric: marketing_spend, kind: level_shift, size: -0.6,
+     action: "Restart the paused trade promotions."}

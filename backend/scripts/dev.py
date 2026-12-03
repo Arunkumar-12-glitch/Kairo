@@ -2,6 +2,9 @@
 
     uv run python scripts/dev.py            # http://127.0.0.1:8000, data kept in backend/.devdb
 
+The worker (sandbox feeds, analysis, escalation) runs in a thread of the same process. Set KAIRO_NO_WORKER=1 to
+leave it off and run `kairo worker` separately.
+
 The database is bootstrapped and migrated on every start, exactly like production: migrations as kairo_owner,
 the API as kairo_app.
 """
@@ -21,6 +24,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from kairo.cli import bootstrap, migrate  # noqa: E402
 from kairo.http.app import create_app  # noqa: E402
 from kairo.shared.config import Settings  # noqa: E402
+from kairo.shared.db import Database  # noqa: E402
+from kairo.worker.loop import start_in_thread  # noqa: E402
 
 
 def main() -> None:
@@ -35,6 +40,11 @@ def main() -> None:
     migrate(owner)
     settings = Settings(database_url=app_url, owner_database_url=owner,
                         site_origin=os.environ.get("KAIRO_SITE_ORIGIN", "http://localhost:5173"))
+    if not os.environ.get("KAIRO_NO_WORKER"):
+        import logging
+
+        logging.basicConfig(level=logging.INFO)
+        start_in_thread(Database(app_url, pool_size=3))
     uvicorn.run(create_app(settings), host="127.0.0.1", port=int(os.environ.get("PORT", "8000")))
 
 

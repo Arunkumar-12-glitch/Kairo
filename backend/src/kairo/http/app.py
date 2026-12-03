@@ -12,7 +12,7 @@ from kairo.shared.ratelimit import AttemptLimiter
 
 from . import errors
 from .middleware import SameOriginWrites, SecurityHeaders
-from .routers import auth, health, organisation
+from .routers import auth, data, health, organisation, overview, problems, sandbox, stream
 
 API_PREFIX = "/api/v1"
 
@@ -32,7 +32,7 @@ def create_app(settings: Settings, db: Database | None = None) -> FastAPI:
     app.add_middleware(SecurityHeaders, hsts=settings.environment == "production")
 
     api = APIRouter(prefix=API_PREFIX)
-    for module in (health, auth, organisation):
+    for module in (health, auth, organisation, data, problems, overview, sandbox, stream):
         api.include_router(module.router)
     app.include_router(api)
     return app

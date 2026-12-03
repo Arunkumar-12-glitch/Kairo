@@ -17,6 +17,8 @@ class SignUpIn(Model):
     name: str = Field(min_length=1, max_length=80)
     email: str = Field(max_length=254)
     password: str = Field(max_length=256)
+    start: Literal["empty", "sample"] = "empty"
+    scenario: Literal["retail", "saas", "manufacturing"] = "retail"
 
 
 class LogInIn(Model):

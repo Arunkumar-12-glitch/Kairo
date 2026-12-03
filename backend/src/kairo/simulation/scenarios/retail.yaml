@@ -1,0 +1,67 @@
+# Lumen Home: a fictional direct-to-consumer homewares retailer. Hourly data.
+key: retail
+name: Lumen Home
+sector: Online homewares
+description: A direct-to-consumer homewares shop with marketing, a web store, a warehouse, support and finance.
+granularity_seconds: 3600
+history_days: 28
+units:
+  - {key: marketing,  name: Marketing,      lead: {name: Leah Kim,    title: Head of Marketing}}
+  - {key: web,        name: Web & Product,  lead: {name: Priya Nair,  title: Head of Product}}
+  - {key: fulfilment, name: Fulfilment,     lead: {name: Marcus Webb, title: Fulfilment Manager}}
+  - {key: care,       name: Customer Care,  lead: {name: Ana Costa,   title: Customer Care Lead}}
+  - {key: finance,    name: Finance,        lead: {name: Tom Okafor,  title: Finance Director}}
+people:
+  - {name: Sam Patel,   title: Support Agent,    unit: care,    role: viewer}
+  - {name: Jo Lindqvist, title: Data Analyst,    unit: finance, role: analyst}
+metrics:
+  - {key: ad_spend, name: Ad spend, unit: USD, unit_key: marketing, direction: neutral, featured: true,
+     root: {level: 820, daily: 0.35, weekly: 0.06, noise: 0.04}}
+  - {key: sessions, name: Site sessions, unit: sessions, unit_key: web, direction: up_good, featured: true,
+     linear: {base: 4200, terms: [{from: ad_spend, coef: 1.9, lag: 1}], noise: 0.03, daily: 0.45, weekly: 0.08}}
+  - {key: checkout_errors, name: Checkout errors, unit: errors, unit_key: web, direction: down_good,
+     root: {level: 14, noise: 0.12, daily: 0.3}}
+  - {key: stock_level, name: Items in stock, unit: items, unit_key: fulfilment, direction: up_good,
+     root: {level: 18400, noise: 0.01}}
+  - {key: conversion_rate, name: Conversion rate, unit: "%", unit_key: web, direction: up_good, featured: true,
+     linear: {base: 2.6, terms: [{from: checkout_errors, coef: -0.02, lag: 0}, {from: stock_level, coef: 0.0001, lag: 1}],
+              noise: 0.03}}
+  - {key: orders, name: Orders, unit: orders, unit_key: web, direction: up_good, featured: true,
+     product: {of: [sessions, conversion_rate], scale: 0.01}}
+  - {key: carrier_delay_hours, name: Carrier delay, unit: h, unit_key: fulfilment, direction: down_good, featured: true,
+     root: {level: 2.6, noise: 0.06}}
+  - {key: late_deliveries, name: Late deliveries, unit: parcels, unit_key: fulfilment, direction: down_good,
+     featured: true,
+     linear: {base: 9, terms: [{from: carrier_delay_hours, coef: 3.4, lag: 0}, {from: orders, coef: 0.05, lag: 2}],
+              noise: 0.08}}
+  - {key: support_tickets, name: Support tickets, unit: tickets, unit_key: care, direction: down_good, featured: true,
+     linear: {base: 13, terms: [{from: late_deliveries, coef: 1.6, lag: 3}, {from: checkout_errors, coef: 0.4, lag: 1}],
+              noise: 0.08, daily: 0.25}}
+  - {key: first_response_min, name: First response time, unit: min, unit_key: care, direction: down_good,
+     featured: true,
+     linear: {base: 22, terms: [{from: support_tickets, coef: 0.9, lag: 1}], noise: 0.05}}
+  - {key: csat, name: Customer satisfaction, unit: "%", unit_key: care, direction: up_good,
+     linear: {base: 91, terms: [{from: first_response_min, coef: -0.25, lag: 2}], noise: 0.01}}
+  - {key: repeat_orders, name: Repeat orders, unit: orders, unit_key: web, direction: up_good,
+     linear: {base: 38, terms: [{from: late_deliveries, coef: -0.9, lag: 18}, {from: orders, coef: 0.28, lag: 0}],
+              noise: 0.06, daily: 0.4}}
+  - {key: aov, name: Average order value, unit: USD, unit_key: finance, direction: up_good, featured: true,
+     root: {level: 74, weekly: 0.04, noise: 0.02}}
+  - {key: revenue, name: Revenue, unit: USD, unit_key: finance, direction: up_good, featured: true, money: true,
+     product: {of: [orders, aov], scale: 1}}
+  - {key: refunds, name: Refunds, unit: USD, unit_key: finance, direction: down_good,
+     linear: {base: 140, terms: [{from: late_deliveries, coef: 6, lag: 6}], noise: 0.1}}
+  - {key: email_signups, name: Email sign-ups, unit: people, unit_key: marketing, direction: up_good,
+     linear: {base: 60, terms: [{from: sessions, coef: 0.012, lag: 0}], noise: 0.08, daily: 0.4}}
+edges_extra: []
+faults:
+  - {key: carrier_delay, label: Carrier delays, metric: carrier_delay_hours, kind: level_shift, size: 1.0,
+     action: "Ask the carrier for a recovery plan and switch overflow parcels to the backup carrier."}
+  - {key: checkout_outage, label: Checkout errors after a release, metric: checkout_errors, kind: level_shift,
+     size: 3.0, action: "Roll back the latest checkout release and check payment provider status."}
+  - {key: ad_budget_cut, label: Ad budget cut, metric: ad_spend, kind: level_shift, size: -0.5,
+     action: "Check the ad account's daily budget caps and restore paused campaigns."}
+  - {key: stock_out, label: Stock-out of best sellers, metric: stock_level, kind: drift, size: -0.06, duration: 12,
+     action: "Expedite the open purchase orders for the affected items."}
+  - {key: tracking_break, label: Analytics tag removed, metric: sessions, kind: tracking_outage, duration: 24,
+     action: "Restore the analytics tag on the storefront; sales are unaffected."}

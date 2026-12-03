@@ -36,6 +36,7 @@ class SignUp:
     email: str
     password: str
     mode: Mode = "live"
+    scenario: str | None = None      # set for a sample company: a sandbox made from this scenario
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,10 @@ def sign_up(db: Database, s: SignUp, sessions: SessionPolicy, *, ip: str | None,
         actor = Actor("user", user_id)
         audit.record(conn, tenant_id, actor, "tenant.created", "tenant", tenant_id, {"slug": s.slug, "mode": s.mode})
         audit.record(conn, tenant_id, actor, "member.joined", "user", user_id, {"role": "owner"})
+        if s.scenario:
+            from kairo.simulation import service as simulation
+
+            simulation.create_sample(conn, tenant_id, user_id, root.id, s.scenario, s.slug.strip().lower())
         token = _open_session(conn, tenant_id, user_id, sessions, ip=ip, user_agent=user_agent)
     return LoggedIn(token, tenant_id, user_id), root.id
 
