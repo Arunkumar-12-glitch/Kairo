@@ -1,7 +1,8 @@
 """Explicit, editable metric dependency graph. Only APPROVED edges drive RCA."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+from dataclasses import dataclass, field
 
 import networkx as nx
 
@@ -28,6 +29,14 @@ class Edge:
     status: EdgeStatus = EdgeStatus.APPROVED
     validation: Validation = Validation.UNVALIDATED
     p_value: float | None = None
+    # org unit id -> user id of the person who confirmed that side of a proposed link
+    confirmations: dict[str, str] = field(default_factory=dict)
+    decided_by: str | None = None
+
+    @property
+    def id(self) -> str:
+        """Opaque, stable id: lets people act on a link without learning a hidden metric's id."""
+        return hashlib.sha256(f"{self.src}->{self.dst}".encode()).hexdigest()[:12]
 
     @property
     def lag_ref(self) -> int:
@@ -73,6 +82,9 @@ class MetricGraph:
     # -- queries -----------------------------------------------------------
     def edge(self, src: str, dst: str) -> Edge | None:
         return next((e for e in self.edges if e.src == src and e.dst == dst), None)
+
+    def edge_by_id(self, edge_id: str) -> Edge | None:
+        return next((e for e in self.edges if e.id == edge_id), None)
 
     def digraph(self) -> nx.DiGraph:
         g = nx.DiGraph()

@@ -1,5 +1,24 @@
 # CauseLens: system design and architecture plan
 
+> **This is the original plan, written before the build (CauseLens was the working name for Kairo).** The
+> architecture, access model, detection and root-cause approach below are what was built. Where the build differs:
+>
+> - **Storage:** DuckDB only (readings, the audit chain, link decisions). There is no SQLite/Postgres metadata
+>   store: org, people and the map come from YAML templates or an uploaded CSV.
+> - **Attribution:** the same idea as DoWhy's `attribute_anomalies`, done directly with least squares: each
+>   metric is fitted on its parents over normal history, and a metric's share is how far its *own* noise (what
+>   its parents do not explain) shifted during the incident. A metric that only passed a change along gets
+>   about zero. No DoWhy dependency.
+> - **The map:** links are suggested from data with *conditional* Granger tests (controlling for each target's
+>   known causes, Benjamini-Hochberg corrected, added greedily), and each department confirms its own side.
+>   Causes are traced only along links confirmed by every side.
+> - **Tenancy:** one isolated workspace per company (own lock, bus, audit chain, tokens scoped by a `ws` claim),
+>   two demo templates plus private CSV-upload workspaces.
+> - **Frontend:** React Flow with a custom swimlane layout and hand-built SVG charts; no shadcn, dagre or Recharts.
+> - **Hosting:** one Docker image (API and built app in one process) instead of separate static and API hosts.
+>   See `docs/deploy.md`.
+> - **Not built:** PyOD multivariate detection, Chronos forecasts, live database/REST connectors, SSO.
+
 > Placeholder name. A source-agnostic platform that finds **What** changed, **Why** it changed and **What to do**, scoped to the org hierarchy.
 > Constraint: **free and open-source only**. Target: a hackathon (24 to 48 h), with a design that can grow into a product.
 > Everything here is checked against the deep-research notes (late 2026) in `research_notes/Free stack for decision intelligence/`.

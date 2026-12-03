@@ -12,7 +12,7 @@ def client():
     sc = load_template()
     pl = Platform(sc, DuckDBStore(), sc.simulator(), settings=Settings(sla_ticks=500))
     pl.bootstrap()
-    with TestClient(create_app(pl, secret="t", tick_seconds=0, demo=True)) as c:
+    with TestClient(create_app(pl, secret="t"*32, tick_seconds=0, demo=True)) as c:
         yield c
 
 
@@ -61,8 +61,7 @@ def test_full_demo_flow(client):
 
 
 def test_sse_snapshot_is_scoped(client):
-    from kairo.adapters.api.app import create_app  # noqa: F401  (app already built)
-    pl = client.app.state.platform
+    pl = client.app.state.registry.get(None).platform
     snap = pl.snapshot(pl.user("sales_mgr"))
     assert "supplier_delay" not in snap["values"]
     assert all("Supplier delay" not in str(i) for i in snap["incidents"])
