@@ -9,13 +9,24 @@ import { type ColorModePreference, colorModePreference, setColorModePreference }
 import { Avatar, Icon, Menu, MenuItem, MenuSection } from '../ui'
 import styles from './AppShell.module.css'
 
+interface NavEntry {
+  label: string
+  to: '/p/$slug'
+  params: { slug: string }
+}
+
+/** Screens appear here as their slices land, and only for people who hold a permission inside them. */
+function navEntries(_session: Session): NavEntry[] {
+  return [{ label: 'Overview', to: '/p/$slug', params: { slug: 'overview' } }]
+}
+
 function TenantMark({ session }: { session: Session }) {
   const name = session.branding.display_name
   return (
-    <div className={styles.tenant}>
+    <span className={styles.tenant}>
       <span className={styles.tenantMark} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
       <span className={styles.tenantName}>{name}</span>
-    </div>
+    </span>
   )
 }
 
@@ -39,6 +50,7 @@ function UserMenu({ session }: { session: Session }) {
   return (
     <Menu
       label="Account"
+      placement="bottom end"
       header={
         <>
           <p className={styles.menuName}>{session.user.name}</p>
@@ -46,13 +58,10 @@ function UserMenu({ session }: { session: Session }) {
         </>
       }
       trigger={
-        <AriaButton className={styles.userButton}>
+        <AriaButton className={styles.userButton} aria-label={`Account: ${session.user.name}`}>
           <Avatar id={session.user.id} name={session.user.name} />
-          <span className={styles.userText}>
-            <span className={styles.userName}>{session.user.name}</span>
-            {session.user.title && <span className={styles.userTitle}>{session.user.title}</span>}
-          </span>
-          <Icon name="chevronDown" size={16} className={styles.userChevron} />
+          <span className={styles.userName}>{session.user.name}</span>
+          <Icon name="chevronDown" size={16} />
         </AriaButton>
       }
     >
@@ -84,25 +93,17 @@ function UserMenu({ session }: { session: Session }) {
   )
 }
 
-function Navigation({ session, onNavigate }: { session: Session; onNavigate?: () => void }) {
+function NavLinks({ session, className, onNavigate }: { session: Session; className: string; onNavigate?: () => void }) {
   return (
-    <div className={styles.sidebarInner}>
-      <TenantMark session={session} />
-      <nav aria-label="Main" className={styles.nav}>
-        <ul role="list" className={styles.navList}>
-          <li>
-            <Link to="/p/$slug" params={{ slug: 'overview' }} className={styles.navItem} onClick={onNavigate}
-              activeProps={{ 'aria-current': 'page' }}>
-              <Icon name="home" size={18} />
-              Overview
-            </Link>
-          </li>
-        </ul>
-      </nav>
-      <div className={styles.sidebarFooter}>
-        <UserMenu session={session} />
-      </div>
-    </div>
+    <ul role="list" className={className}>
+      {navEntries(session).map((e) => (
+        <li key={e.label}>
+          <Link to={e.to} params={e.params} onClick={onNavigate} activeProps={{ 'aria-current': 'page' }}>
+            {e.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -112,29 +113,39 @@ export function AppShell() {
   return (
     <div className={styles.shell}>
       <a href="#main" className={styles.skip}>Skip to content</a>
-      <aside className={styles.sidebar}>
-        <Navigation session={session} />
-      </aside>
-      <header className={styles.topbar}>
-        <AriaButton className={styles.menuButton} onPress={() => setDrawerOpen(true)} aria-label="Open navigation">
-          <Icon name="menu" />
-        </AriaButton>
-        <TenantMark session={session} />
+      <header className={styles.bar}>
+        <div className={styles.barInner}>
+          <AriaButton className={styles.menuButton} onPress={() => setDrawerOpen(true)} aria-label="Open navigation">
+            <Icon name="menu" />
+          </AriaButton>
+          <Link to="/p/$slug" params={{ slug: 'overview' }} className={styles.home}>
+            <TenantMark session={session} />
+          </Link>
+          <nav aria-label="Main" className={styles.nav}>
+            <NavLinks session={session} className={styles.navList} />
+          </nav>
+          <div className={styles.account}>
+            <UserMenu session={session} />
+          </div>
+        </div>
       </header>
       <ModalOverlay isOpen={drawerOpen} onOpenChange={setDrawerOpen} isDismissable className={styles.drawerOverlay}>
         <Modal className={styles.drawer}>
           <Dialog aria-label="Navigation" className={styles.drawerDialog}>
-            <AriaButton className={styles.drawerClose} onPress={() => setDrawerOpen(false)} aria-label="Close navigation">
-              <Icon name="close" />
-            </AriaButton>
-            <Navigation session={session} onNavigate={() => setDrawerOpen(false)} />
+            <div className={styles.drawerHead}>
+              <TenantMark session={session} />
+              <AriaButton className={styles.menuButton} onPress={() => setDrawerOpen(false)} aria-label="Close navigation">
+                <Icon name="close" />
+              </AriaButton>
+            </div>
+            <nav aria-label="Main">
+              <NavLinks session={session} className={styles.drawerList} onNavigate={() => setDrawerOpen(false)} />
+            </nav>
           </Dialog>
         </Modal>
       </ModalOverlay>
       <main id="main" className={styles.main} tabIndex={-1}>
-        <div className={styles.content}>
-          <Outlet />
-        </div>
+        <Outlet />
       </main>
     </div>
   )

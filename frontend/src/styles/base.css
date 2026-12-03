@@ -13,7 +13,7 @@ body {
   margin: 0;
   font: var(--type-body);
   color: var(--fg-1);
-  background: var(--bg-plane);
+  background: var(--bg-surface);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }

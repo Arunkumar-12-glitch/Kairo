@@ -1,0 +1,28 @@
+.label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+}
+
+.title {
+  font: var(--type-label);
+  font-stretch: var(--stretch-label);
+  color: var(--fg-2);
+}
+
+.meta {
+  font: var(--type-small);
+  font-weight: 600;
+  color: var(--fg-2);
+}
+
+.meta a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.body {
+  border-top: var(--rule-section);
+}

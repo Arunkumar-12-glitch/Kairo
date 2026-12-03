@@ -36,23 +36,33 @@ Run the same brief without thinking and this is what comes out: warm off-white +
 generated look; department cards with soft shadows and gradient sparklines are the SaaS-card kit. v1 had exactly
 that and read as a mock-up. Revised:
 
-* **Colour.** Cool, very low-chroma graphite neutrals (hue 250) on a near-white plane; no warm tint. The platform's
-  default accent is a deep cobalt that tenants replace. No gradients anywhere.
-* **Type.** One family, Atkinson Hyperlegible Next, chosen for its job: designed for legibility (distinct 1/l/I,
-  0/O), has tabular figures, variable weight 200–800. Headlines are the same family at weight 650 with tight
-  tracking; no serif, no display face.
+* **Colour.** Cool, very low-chroma graphite neutrals (hue 250) on white; no warm tint. No gradients anywhere.
+* **Type.** One family, Archivo (variable width 62–125%, weight 100–900). Width is the expressive axis: headlines
+  are wide and heavy, section labels are the widest, body text is at normal width.
 * **Layout.** Departments are rows in a list with aligned columns (status, owner, numbers against normal), not
-  cards. Surfaces are separated by hairlines and space, with a single elevation level reserved for overlays.
-  Cards exist only as blocks on custom pages, and they share one frame.
-* **Boldness spent once.** The trace. Everything else is disciplined.
+  cards. Sections are separated by a heavy rule, not boxed. Cards exist only as blocks on custom pages, and they
+  share one frame.
+
+### Second review (December 2026)
+The first build of that plan was rejected as generic: a grey sidebar, small titles and hairlines read like every
+admin template. The direction was rebuilt from three mock-ups (`frontend/public/directions/`, not committed) and a
+mix was chosen:
+
+* **The company-colour band** (from "B"). The top of every screen is filled with the tenant's colour: navigation,
+  then a big, wide headline that states the situation in a sentence. This is where the white-label promise is
+  visible; a company sees its own colour first, not Kairo's.
+* **Live metric strips** (from "C"), light version, for departments: each metric drawn against its normal band.
+* **The route** (from "A") for the trace: how a problem travelled, drawn as a line with stations.
+* A white page below the band, with sections ruled at 3 px.
 
 ### Final tokens at a glance
 
 | Name | Light | Dark | Role |
 |---|---|---|---|
-| Plane | `oklch(0.975 0.003 250)` | `oklch(0.18 0.008 250)` | Page background |
-| Surface | `oklch(1 0 0)` | `oklch(0.215 0.009 250)` | Content panels, chart surface |
-| Ink | `oklch(0.25 0.015 250)` | `oklch(0.93 0.006 250)` | Primary text |
+| Page | `oklch(1 0 0)` | `oklch(0.215 0.009 250)` | Page below the band |
+| Plane | `oklch(0.972 0.002 250)` | `oklch(0.18 0.008 250)` | Sunken areas, inputs' surroundings |
+| Ink | `oklch(0.19 0.006 250)` | `oklch(0.93 0.006 250)` | Primary text, section rules |
+| Band (`--field`) | brand step 10 | brand step 11 | Company-colour band |
 | Cobalt (default brand seed) | `oklch(0.49 0.17 268)` | generated ramp | Actions, focus, selection |
 | Cause | `oklch(0.55 0.19 25)` | `oklch(0.68 0.17 25)` | Origin of a problem |
 | Affected (marks) | `oklch(0.67 0.15 62)` (3.1:1 on white; 0.70 measured 2.8:1) | `oklch(0.76 0.14 70)` | Metrics a problem reached |
@@ -94,32 +104,36 @@ Three tiers. Components use only semantic (and rarely component) tokens. Tokens 
    at every step from 7 up, use dark text and pick the step with ≥ 4.5:1 against `--fg-1`).
 4. Pick `--focus-ring` as the first step with ≥ 3:1 against both plane and surface.
 5. Dark mode: repeat against dark surfaces (usually one or two steps lighter).
-6. The branding screen shows the live preview, the chosen steps and the measured ratios; if the seed was adjusted it
+6. The band: `--field` is a deep step of the ramp (10 in light mode, 11 in dark). `--field-ink` is a near-white
+   tinted with the seed (≥ 7:1 on the band, tested for every seed); `--field-dim` (secondary text on the band)
+   starts at L 0.80 and is lightened until it reaches 4.5:1. `--field-line` is white at 16% for rules on the band.
+7. The branding screen shows the live preview, the chosen steps and the measured ratios; if the seed was adjusted it
    says so in one sentence ("Darkened slightly so white text on buttons stays readable").
 Brand never appears in charts, status or problem marks.
 
 ### 3.4 Typography
-Family: `"Atkinson Hyperlegible Next Variable", system-ui, sans-serif` (self-hosted via Fontsource, latin and
-latin-ext subsets). Numbers in tables, axes and inline comparisons use `font-variant-numeric: tabular-nums`; large
-standalone figures keep proportional figures.
+Family: `"Archivo Variable", system-ui, sans-serif`, self-hosted via `@fontsource-variable/archivo/wdth.css`
+(width and weight axes). Width is set with `font-stretch` from the `--stretch-*` tokens. Numbers in tables, axes and
+inline comparisons use `font-variant-numeric: tabular-nums`; large standalone figures keep proportional figures.
 
-| Token | Size / line | Weight | Tracking | Use |
-|---|---|---|---|---|
-| `--type-display` | 30 / 36 | 650 | -0.02em | Page title on overview-style pages |
-| `--type-title` | 22 / 28 | 650 | -0.015em | Page title, dialog title |
-| `--type-heading` | 17 / 24 | 620 | -0.005em | Section heading |
-| `--type-body` | 15 / 22 | 420 | 0 | Default text |
-| `--type-body-strong` | 15 / 22 | 600 | 0 | Emphasis |
-| `--type-small` | 13 / 18 | 450 | 0.005em | Secondary text, table meta, captions |
-| `--type-figure-l` | 32 / 36 | 600 | -0.02em | KPI value |
-| `--type-figure-m` | 20 / 24 | 600 | -0.01em | Inline figures in lists |
+| Token | Size / line | Weight | Width | Tracking | Use |
+|---|---|---|---|---|---|
+| `--type-headline` | 32–50 (fluid) / 1.04 | 800 | 116% | -0.03em | The band headline on overview-style screens |
+| `--type-title` | 28 / 33 | 800 | 112% | -0.02em | Band title on other screens, form titles, dialog titles |
+| `--type-heading` | 19 / 22 | 780 | 106% | -0.012em | Row titles, trace station names |
+| `--type-label` | 13 / 18 | 800 | 125% | 0 | Section labels above the 3 px rule |
+| `--type-body` | 15 / 22 | 420 | 100% | 0 | Default text |
+| `--type-body-strong` | 15 / 22 | 650 | 100% | 0 | Emphasis |
+| `--type-small` | 13 / 18 | 500 | 100% | 0 | Secondary text, meta, captions |
+| `--type-figure-l` | 28 / 32 | 800 | 108% | — | KPI value, band stats, step numbers (80% width) |
+| `--type-figure-m` | 18 / 22 | 800 | 108% | — | Inline figures in lists, trace changes |
 
 Sentence case everywhere. No all-caps labels. Line length ≤ 72ch for prose.
 
 ### 3.5 Space, size, radius, elevation, motion
 * Space scale (px): 2, 4, 8, 12, 16, 20, 24, 32, 40, 56, 72. Names `--space-1` … `--space-11`.
 * Control heights: 32 (comfortable) / 28 (compact); touch targets never below 24×24 (WCAG 2.5.8), 40 on coarse pointers.
-* Radius: `--radius-s` 4 (inputs, buttons, chips), `--radius-m` 8 (blocks, menus, popovers), `--radius-l` 12 (dialogs).
+* Radius: `--radius-s` 4 (inputs, buttons, chips), `--radius-m` 6 (blocks, menus, popovers), `--radius-l` 10 (dialogs).
   Different radii signal different object kinds; tables and the app frame have none.
 * Elevation: none for in-flow content (hairline borders instead); one shadow `--shadow-overlay` for menus,
   popovers, dialogs, drawers, toasts.
@@ -133,29 +147,36 @@ Sentence case everywhere. No all-caps labels. Line length ≤ 72ch for prose.
 ## 4. Layout
 
 ```
-┌──────────────┬───────────────────────────────────────────────────────────────┐
-│ [logo] Name  │ Sandbox · simulated 14 Sep 10:00 · Paused  [controls]          │ ← only in sandbox
-│              ├───────────────────────────────────────────────────────────────┤
-│ Overview     │ Breadcrumb / Page title                    [Edit page] [⋯]     │ ← page header
-│ Problems  3  │                                                                │
-│ Cause map    │  content: max-width 1280, gutters 24 (16 on phones)            │
-│ Sales board  │                                                                │
-│ + New page   │                                                                │
-│              │                                                                │
-│ ──────────── │                                                                │
-│ Data         │                                                                │
-│ People       │                                                                │
-│ Settings     │                                                                │
-│ [avatar] Me  │                                                                │
-└──────────────┴───────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ [mark] Lumen Home   Overview  Problems 2  Cause map  Data  People    [ER] Elena │ ← nav bar  ┐
+│ ─────────────────────────────────────────────────────────────────────────────── │            │ company-
+│ Good afternoon, Elena · Thursday 3 December                                     │            │ colour
+│ Two problems need you. Repeat orders are                         [action]       │ ← headline │ band
+│ down 9%, traced to Fulfilment.                                                  │            │
+│ Revenue today $41.2k −8% │ Cost of open problems $24,550 │ Metrics watched 16   │ ← stats    ┘
+├────────────────────────────────────────────────────────────────────────────────┤
+│ Needs you                              │ Departments                            │ ← section labels
+│ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ ← 3 px rules
+│ 01 Repeat orders fell 9%      $18,400  │ Fulfilment  Cause   ~~~~~~~~~~  5.1 h  │
+│    ●━━━○━━━○━━━● route                 │ Customer Care       ~~~~~~~~~~  312    │
+└────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* Sidebar 248 px, collapsible to 56 px icons; on < 768 px it becomes a drawer opened from a top bar.
-* Upper nav group: the tenant's pages in their chosen order (editable). Lower group: system screens (Data,
-  People, Settings) shown only if the user has a permission inside them.
-* Page header: title, optional description, primary action right-aligned; at most one primary button per screen.
+* **The band** (`FieldHeader`) carries the navigation bar and the screen's headline. Overview-style screens use the
+  `headline` size, a context line above it (greeting and date, or a breadcrumb) and optionally up to four stats;
+  other screens use the `title` size. Actions sit at the band's end. The band never holds tables or forms.
+* **Navigation** is horizontal in the band: the tenant's pages in their chosen order, then system screens (Data,
+  People, Settings) shown only if the user has a permission inside them. The active item has a 3 px inset underline
+  in `--field-ink`; counts are red badges. The user menu (colour mode, sign out) is at the end. Below 768 px the
+  links move into a band-coloured drawer opened from a menu button.
+* **Below the band** the page is white. Content regions are `Section`s: a wide label, optional meta at the right
+  (a count or one link), then a 3 px rule in ink. Rows inside are separated by hairlines. No boxes around sections.
+* Gutters `clamp(16px, 4vw, 48px)`, shared by the band and the page so their left edges align; content max-width
+  1280. Two-column screens use roughly 1.35 : 1 and stack below 960 px.
 * Content is left-aligned; reading width capped for prose; tables and page grids use full content width.
-* Breakpoints: 1280, 1024, 768, 480. Page grids have 12 columns ≥ 1024, stack in reading order below.
+* Breakpoints: 1280, 1024, 960, 768, 480. Page grids have 12 columns ≥ 1024, stack in reading order below.
+* Sign-in and sign-up: the band fills the left half (wordmark, the product's job in one headline, an example trace on
+  the band); the form sits on white at the right, max 400 px. Below 768 px the band shrinks to the wordmark.
 
 ## 5. Components (`frontend/src/ui/`)
 
@@ -182,8 +203,10 @@ default, hover, focus-visible, active, disabled and (where relevant) loading, in
 | `EmptyState` | title, one sentence on what to do, one action | — |
 | `InlineAlert` | info (neutral), warning, error; inside forms and pages | `role=alert` for errors |
 | `Skeleton` | lines and blocks, no shimmer under reduced motion | `aria-busy` on container |
-| `PageHeader` | title, description, actions, optional tabs | `h1` once per screen |
-| `AppShell` | sidebar, sandbox bar, content outlet | Skip link to main; landmark roles |
+| `FieldHeader` | the band below the nav: context line, title (`headline` or `title` size), description, stats, actions | `h1` once per screen |
+| `Section` | wide label, optional meta, 3 px rule, content | `section` labelled by its heading |
+| `PageBody` | content wrapper below the band; gutters and max-width | — |
+| `AppShell` | nav bar in the band, user menu, mobile drawer, sandbox bar, content outlet | Skip link to main; landmark roles |
 
 ## 6. Patterns
 
@@ -215,18 +238,22 @@ time; arrow keys move the crosshair when the chart has focus. Normal range drawn
 labelled at the line end.
 
 ### 7.3 Trace (signature element)
-Shows how a problem travelled. A vertical spine with a node per metric from the cause (top, red filled dot) through
-each affected metric (amber rings) to the noticed metric (bottom, amber filled). Each node: metric name, department,
-change versus normal, time it started relative to the cause ("+2 h"). Hidden steps render as "A metric in
-Procurement" with a dashed segment. Segment height follows lag, clamped to 24–72 px, with the lag printed as text. It appears in the problem
-page, the problem drawer, the Compare view and the `problem_detail` block, and is the only place colour is used
-expressively.
+Shows how a problem travelled, drawn as a route: a thick line with a station per metric, from the cause (red ring
+with a red dot, red track to the next station) through each affected metric (amber rings, amber track) to the
+noticed metric (filled amber). Each station prints when it started ("Mon 09:00", "3 h later"), the metric name,
+department and change versus normal, so the drawing is never the only carrier of the information. Hidden steps
+render as "A metric in Procurement" with a dashed track. Horizontal when its container is wider than 520 px,
+vertical below (container query). `tone="field"` draws it on the band (sign-in, problem headers). It appears on
+the problem page, the problem drawer, the Compare view, the Overview and the `problem_detail` block, and is the
+only place status colour is used expressively.
 
 ### 7.4 Department row
 Status (healthy / cause / affected, icon + text; colour only on the label and the cause metric, never the whole
 row), department name, lead avatar, then up to four featured metrics (admins mark metrics as featured; default the
 first four) as
-`value · change vs normal` with a 64×20 sparkline against the normal band. Rows, not cards.
+`value · change vs normal`, each with a live strip: the metric's recent history as a line against its normal band,
+the line turning to the status colour from the moment it left the band (a dashed marker at the onset). Rows, not
+cards.
 
 ### 7.5 Editor chrome
 * Edit mode toggled from the page header; a bar replaces the header with: page title (editable), Undo, Redo,

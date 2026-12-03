@@ -13,6 +13,7 @@
 
 .title {
   font: var(--type-title);
+  font-stretch: var(--stretch-title);
   letter-spacing: var(--track-title);
 }
 

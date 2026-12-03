@@ -88,7 +88,7 @@ Triage list.
   blocks.
 * Editor (has `pages.edit` and page edit grant): "Edit page" button → edit mode (design-system §7.5).
 * Page menu (⋯): Rename, Duplicate, Share, Version history, Reset to Kairo's version (defaults only), Delete.
-* "+ New page" in the sidebar: name, start from blank or a template (Department board, Executive summary, Model
+* "+ New page" at the end of the navigation: name, start from blank or a template (Department board, Executive summary, Model
   monitoring), visibility (only me / specific people or departments / everyone).
 
 ### Page editing flow
@@ -193,5 +193,5 @@ tenant X's log → expires or admin revokes.
 
 ## 4. States every screen handles
 Loading (skeleton), empty (invitation to act), error (what failed, retry), no permission (hidden or explained),
-offline/stream disconnected (subtle "Reconnecting…" in the sidebar footer; data refetched on reconnect), sandbox
+offline/stream disconnected (subtle "Reconnecting…" in the navigation bar; data refetched on reconnect), sandbox
 (bar), view-as (bar "Viewing as Priya · read-only · Stop"), support session (bar).

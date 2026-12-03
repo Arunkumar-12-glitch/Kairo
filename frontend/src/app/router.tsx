@@ -16,6 +16,7 @@ import { SignUp } from '../screens/SignUp'
 import { applyTheme } from '../theme/colorMode'
 import { AppShell } from './AppShell'
 import { ErrorScreen } from './ErrorScreen'
+import { PendingScreen } from './PendingScreen'
 
 interface RouterContext {
   queryClient: QueryClient
@@ -77,7 +78,8 @@ const pageRoute = createRoute({
 const routeTree = rootRoute.addChildren([signInRoute, signUpRoute, appRoute.addChildren([pageRoute])])
 
 export function makeRouter(queryClient: QueryClient) {
-  return createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent', scrollRestoration: true })
+  return createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent', scrollRestoration: true,
+    defaultPendingComponent: PendingScreen })
 }
 
 declare module '@tanstack/react-router' {

@@ -1,4 +1,4 @@
-import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/archivo/wdth.css'
 import './styles/tokens.css'
 import './styles/base.css'
 

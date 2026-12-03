@@ -1,94 +1,167 @@
-.trace {
+.frame {
+  container-type: inline-size;
+  --stop: 30px;
+  --track: 8px;
+  --stop-fill: var(--bg-surface);
+  --text-1: var(--fg-1);
+  --text-2: var(--fg-2);
+  --text-3: var(--fg-3);
+  --cause-text: var(--cause-fg);
+  --affected-text: var(--affected-fg);
+  --hidden-line: var(--line-strong);
+}
+
+.field {
+  --stop-fill: var(--field);
+  --text-1: var(--field-ink);
+  --text-2: var(--field-dim);
+  --text-3: var(--field-dim);
+  --cause-text: oklch(0.82 0.11 30);
+  --affected-text: oklch(0.86 0.12 80);
+  --hidden-line: var(--field-dim);
+}
+
+.route {
   list-style: none;
   margin: 0;
   padding: 0;
-  --dot: 14px;
-  --spine-x: calc(var(--dot) / 2);
+  display: grid;
+  grid-template-columns: repeat(var(--stations), minmax(0, 1fr));
 }
 
-.node {
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
+.station {
+  position: relative;
+  padding-right: var(--space-5);
 }
 
-.dot {
-  flex: none;
-  width: var(--dot);
-  height: var(--dot);
-  margin-top: 4px;
+/* Each station draws the track segment that leaves it toward the next station. */
+.track {
+  position: absolute;
+  left: calc(var(--stop) / 2);
+  right: calc(var(--stop) / -2);
+  top: calc((var(--stop) - var(--track)) / 2);
+  height: var(--track);
+  background: var(--affected-line);
+}
+
+.station:last-child .track {
+  display: none;
+}
+
+.cause .track {
+  background: var(--cause-line);
+  border-radius: calc(var(--track) / 2) 0 0 calc(var(--track) / 2);
+}
+
+.station:nth-last-child(2) .track {
+  border-radius: 0 calc(var(--track) / 2) calc(var(--track) / 2) 0;
+}
+
+.hidden .track,
+.station:has(+ .hidden) .track {
+  background: repeating-linear-gradient(90deg, var(--hidden-line) 0 8px, transparent 8px 14px);
+}
+
+.stop {
+  position: relative;
+  display: block;
+  width: var(--stop);
+  height: var(--stop);
   border-radius: 50%;
-  border: 2.5px solid var(--affected-line);
-  background: var(--bg-surface);
+  border: 7px solid var(--affected-line);
+  background: var(--stop-fill);
 }
 
-.cause .dot {
+.cause .stop {
   border-color: var(--cause-line);
   background: var(--cause-line);
+  box-shadow: inset 0 0 0 5px var(--stop-fill);
 }
 
-.noticed .dot {
+.noticed .stop {
   background: var(--affected-line);
 }
 
-.hidden .dot {
-  border-color: var(--line-strong);
-  border-style: dashed;
+.hidden .stop {
+  border: 3px dashed var(--hidden-line);
 }
 
-.segment {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding-left: calc(var(--dot) + var(--space-4));
+.text {
+  margin-top: var(--space-4);
 }
 
-.spine {
-  position: absolute;
-  left: calc(var(--spine-x) - 1px);
-  top: 2px;
-  bottom: 2px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--affected-line);
-}
-
-/* The segment leaving the cause carries the cause colour; no gradients (design-system §2). */
-.cause + .step .spine {
-  background: var(--cause-line);
-}
-
-.hidden .spine {
-  background: none;
-  border-left: 2px dashed var(--line-strong);
-}
-
-.lag {
+.when {
   font: var(--type-small);
-  color: var(--fg-3);
+  font-weight: 600;
+  color: var(--text-3);
 }
 
 .metric {
-  font: var(--type-body-strong);
+  font: var(--type-heading);
+  font-stretch: var(--stretch-heading);
+  letter-spacing: var(--track-heading);
+  color: var(--text-1);
 }
 
 .hidden .metric {
-  font-weight: 420;
-  color: var(--fg-2);
+  font-weight: 500;
+  color: var(--text-2);
 }
 
-.meta {
+.unit {
   font: var(--type-small);
-  color: var(--fg-2);
+  color: var(--text-2);
+}
+
+.change {
+  font: var(--type-figure-m);
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-stretch: var(--stretch-figure);
+  margin-top: var(--space-2);
+  color: var(--affected-text);
 }
 
 .cause .change {
-  color: var(--cause-fg);
-  font-weight: 600;
+  color: var(--cause-text);
 }
 
-.affected .change,
-.noticed .change {
-  color: var(--affected-fg);
-  font-weight: 600;
+/* Narrow containers: the same route, top to bottom. */
+@container (max-width: 520px) {
+  .route {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .station {
+    display: grid;
+    grid-template-columns: var(--stop) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding: 0 0 var(--space-6);
+  }
+
+  .track {
+    left: calc((var(--stop) - var(--track)) / 2);
+    right: auto;
+    top: calc(var(--stop) / 2);
+    bottom: calc(var(--stop) / -2);
+    width: var(--track);
+    height: auto;
+  }
+
+  .cause .track {
+    border-radius: calc(var(--track) / 2) calc(var(--track) / 2) 0 0;
+  }
+
+  .station:nth-last-child(2) .track {
+    border-radius: 0 0 calc(var(--track) / 2) calc(var(--track) / 2);
+  }
+
+  .hidden .track,
+  .station:has(+ .hidden) .track {
+    background: repeating-linear-gradient(180deg, var(--hidden-line) 0 8px, transparent 8px 14px);
+  }
+
+  .text {
+    margin-top: 0;
+  }
 }

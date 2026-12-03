@@ -1,0 +1,27 @@
+.pending {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--brand-bg);
+  animation: travel 1.2s var(--ease) infinite;
+}
+
+@keyframes travel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

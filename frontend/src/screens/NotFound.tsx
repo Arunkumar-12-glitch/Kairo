@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 
-import { PageHeader } from '../ui'
+import { FieldHeader } from '../ui'
 
 export function NotFound() {
   return (
-    <PageHeader
+    <FieldHeader
       title="This page doesn't exist"
-      description={<>It may have been deleted, or you may not have access to it. <Link to="/">Go to Kairo</Link></>}
+      description={<>It may have been deleted, or you may not have access to it. <Link to="/" style={{ color: 'inherit' }}>Go to Kairo</Link></>}
     />
   )
 }
