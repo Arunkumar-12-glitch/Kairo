@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 
 from kairo.access.domain import Permission
 from kairo.identity import service as identity
+from kairo.people import service as people
 from kairo.shared.errors import RateLimited
 from kairo.tenancy import service as tenancy
 from kairo.tenancy.domain import slug_problem
@@ -20,6 +21,7 @@ from ..schemas import (
     TenantOut,
     UserOut,
 )
+from ..schemas_people import AcceptIn, InvitationInfoOut, ResetIn, ResetInfoOut, ResetRequestIn
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -106,3 +108,45 @@ def current_session(ctx: Ctx) -> SessionOut:
         viewing_as=UserOut(id=viewing.id, name=viewing.name, email=viewing.email, title=viewing.title)
         if viewing else None,
     )
+
+
+@router.get("/invitations/{token}", dependencies=[Depends(public)])
+def invitation(token: str, db: Db) -> InvitationInfoOut:
+    return InvitationInfoOut.model_validate(people.invitation_info(db, token))
+
+
+@router.post("/invitations/{token}/accept", dependencies=[Depends(public)])
+def accept_invitation(token: str, body: AcceptIn, request: Request, response: Response, db: Db) -> LogInOut:
+    ip, ua = _client(request)
+    tenant_id, user_id = people.accept_invitation(db, token, name=body.name, password=body.password)
+    logged_in = identity.open_session_for(db, tenant_id, user_id, request.app.state.session_policy, ip=ip,
+                                          user_agent=ua)
+    _set_cookie(request, response, logged_in.token.secret)
+    return LogInOut(status="signed_in")
+
+
+@router.post("/password-reset", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(public)])
+def request_reset(body: ResetRequestIn, request: Request, db: Db) -> Response:
+    ip, _ = _client(request)
+    limiter = request.app.state.login_limiter
+    keys = (f"reset-ip:{ip}", f"reset:{body.email.strip().lower()}")
+    if limiter.blocked(*keys):
+        raise RateLimited("Too many reset requests. Wait a few minutes and try again.")
+    limiter.hit(*keys)
+    people.request_reset(db, body.email, request.app.state.settings.site_origin)
+    return Response(status_code=status.HTTP_202_ACCEPTED)
+
+
+@router.get("/password-reset/{token}", dependencies=[Depends(public)])
+def reset_info(token: str, db: Db) -> ResetInfoOut:
+    return ResetInfoOut.model_validate(people.reset_info(db, token))
+
+
+@router.post("/password-reset/{token}", dependencies=[Depends(public)])
+def complete_reset(token: str, body: ResetIn, request: Request, response: Response, db: Db) -> LogInOut:
+    ip, ua = _client(request)
+    tenant_id, user_id = people.complete_reset(db, token, body.password)
+    logged_in = identity.open_session_for(db, tenant_id, user_id, request.app.state.session_policy, ip=ip,
+                                          user_agent=ua)
+    _set_cookie(request, response, logged_in.token.secret)
+    return LogInOut(status="signed_in")

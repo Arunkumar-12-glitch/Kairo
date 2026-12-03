@@ -49,6 +49,10 @@ class RequestContext:
     def read_only(self) -> bool:
         return self.session.view_as_user_id is not None
 
+    def refresh_policy(self) -> None:
+        """Reload after a change to the department tree, so the response reflects it."""
+        self.policy = access.policy_for(self.conn, self.user_id)
+
     def ensure_can_change(self) -> None:
         if self.session.view_as_user_id is not None:
             raise Forbidden("You're viewing as someone else. Stop viewing as them to make changes.")

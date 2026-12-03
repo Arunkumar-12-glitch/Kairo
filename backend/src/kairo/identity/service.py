@@ -82,8 +82,8 @@ def sign_up(db: Database, s: SignUp, sessions: SessionPolicy, *, ip: str | None,
         tenancy.init_branding(conn, tenant_id, s.company_name.strip())
         root = tenancy.create_unit(conn, tenant_id, s.company_name.strip(), None)
         user_id = conn.execute(text("""
-            insert into app_user (tenant_id, email, name, status, password_hash)
-            values (:t, :e, :n, 'active', :h) returning id
+            insert into app_user (tenant_id, email, name, status, password_hash, last_seen_at)
+            values (:t, :e, :n, 'active', :h, now()) returning id
         """), {"t": tenant_id, "e": email, "n": s.name.strip(), "h": passwords.hash_password(s.password)}).scalar_one()
         access.assign(conn, tenant_id, user_id=user_id, role_id=access.builtin_role_id(conn, "owner"),
                       unit_id=root.id, granted_by=None)
@@ -119,6 +119,15 @@ def log_in(db: Database, email: str, password: str, company_slug: str | None, se
         conn.execute(text("update app_user set last_seen_at = now() where id = :u"), {"u": m.user_id})
         audit.record(conn, m.tenant_id, Actor("user", m.user_id), "session.started", "user", m.user_id, {"ip": ip})
     return LoggedIn(token, m.tenant_id, m.user_id)
+
+
+def open_session_for(db: Database, tenant_id: UUID, user_id: UUID, sessions: SessionPolicy, *, ip: str | None,
+                     user_agent: str | None) -> LoggedIn:
+    """Signs a person in after a flow that already proved who they are (accepting an invitation, resetting)."""
+    with db.tenant(tenant_id) as conn:
+        token = _open_session(conn, tenant_id, user_id, sessions, ip=ip, user_agent=user_agent)
+        audit.record(conn, tenant_id, Actor("user", user_id), "session.started", "user", user_id, {"ip": ip})
+    return LoggedIn(token, tenant_id, user_id)
 
 
 def _open_session(conn: Connection, tenant_id: UUID, user_id: UUID, sessions: SessionPolicy, *,
