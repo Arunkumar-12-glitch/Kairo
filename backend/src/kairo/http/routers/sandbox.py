@@ -10,7 +10,7 @@ from kairo.problems import service as problems
 from kairo.simulation import service as simulation
 
 from ..context import Ctx, require
-from ..schemas_data import CountOut, FaultIn, FeedOut, FeedPatch, JumpIn, SandboxOut
+from ..schemas_data import FaultIn, FeedPatch, JumpIn, SandboxOut
 
 router = APIRouter(prefix="/sandbox", tags=["sandbox"])
 CONTROL = Depends(require(Permission.SANDBOX_CONTROL))
@@ -22,18 +22,18 @@ def get_sandbox(ctx: Ctx) -> SandboxOut:
 
 
 @router.patch("/feed", dependencies=[CONTROL])
-def update_feed(body: FeedPatch, ctx: Ctx) -> FeedOut:
+def update_feed(body: FeedPatch, ctx: Ctx) -> SandboxOut:
     ctx.ensure_can_change()
     simulation.set_feed(ctx.conn, ctx.tenant_id, ctx.actor, status=body.status, speed=body.speed)
-    return FeedOut.model_validate(simulation.feed_state(ctx.conn))
+    return SandboxOut.model_validate(simulation.sandbox_view(ctx.conn))
 
 
 @router.post("/feed/jump", dependencies=[CONTROL])
-def jump(body: JumpIn, ctx: Ctx) -> CountOut:
+def jump(body: JumpIn, ctx: Ctx) -> SandboxOut:
     ctx.ensure_can_change()
-    written = simulation.jump(ctx.conn, ctx.tenant_id, ctx.actor, body.hours)
+    simulation.jump(ctx.conn, ctx.tenant_id, ctx.actor, body.hours)
     problems.run_analysis(ctx.conn, ctx.tenant_id)
-    return CountOut(count=written)
+    return SandboxOut.model_validate(simulation.sandbox_view(ctx.conn))
 
 
 @router.post("/faults", status_code=status.HTTP_201_CREATED, dependencies=[CONTROL])

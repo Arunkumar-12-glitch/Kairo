@@ -178,5 +178,5 @@ def test_quiet_problem_resolves_itself(client, db, owner_engine):
 def test_feed_speed_is_one_of_the_presets(client):
     sample(client)
     assert client.patch("/api/v1/sandbox/feed", json={"speed": 2.5}).status_code == 422
-    assert client.patch("/api/v1/sandbox/feed", json={"speed": 6.0, "status": "paused"}).json()["status"] == "paused"
+    assert client.patch("/api/v1/sandbox/feed", json={"speed": 6.0, "status": "paused"}).json()["feed"]["status"] == "paused"
 
