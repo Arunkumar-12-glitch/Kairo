@@ -63,12 +63,22 @@ class BrandingOut(Model):
     seed_color: str
 
 
+class ScopeOut(Model):
+    """What the person can see, in words the product can show: their roles and the departments whose data
+    reaches them."""
+    roles: list[str] = Field(description='"Manager in Fulfilment", one per role assignment')
+    whole_company: bool = Field(description="Their data view covers every department")
+    departments: list[str] = Field(description="Departments whose metrics they can see (empty when whole_company)")
+    departments_total: int
+
+
 class SessionOut(Model):
     user: UserOut
     tenant: TenantOut
     branding: BrandingOut
     permissions: list[str] = Field(description="Permissions held somewhere in the company; drives navigation")
     viewing_as: UserOut | None = None
+    scope: ScopeOut
 
 
 class UnitOut(Model):

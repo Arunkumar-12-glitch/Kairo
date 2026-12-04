@@ -15,6 +15,7 @@ from ..schemas import (
     CompanyOut,
     LogInIn,
     LogInOut,
+    ScopeOut,
     SessionOut,
     SignUpIn,
     SlugCheckOut,
@@ -100,6 +101,17 @@ def current_session(ctx: Ctx) -> SessionOut:
     t = tenancy.get_tenant(ctx.conn)
     b = tenancy.get_branding(ctx.conn)
     held = sorted(p.value for p in Permission if ctx.policy.can(p))
+    policy = ctx.policy
+    seen = policy.visible_units(Permission.METRICS_VIEW)
+    departments = [u for u in policy.units.values() if u.id != policy.root_id]
+    whole = policy.root_id in seen
+    scope = ScopeOut(
+        roles=[f"{a.role_name} in {policy.units[a.unit_id].name}"
+               for a in policy.assignments if a.unit_id in policy.units],
+        whole_company=whole,
+        departments=[] if whole else sorted(u.name for u in departments if u.id in seen),
+        departments_total=len(departments),
+    )
     return SessionOut(
         user=UserOut(id=user.id, name=user.name, email=user.email, title=user.title),
         tenant=TenantOut(slug=t.slug, name=t.name, mode=t.mode, time_zone=t.time_zone, currency=t.currency),
@@ -107,6 +119,7 @@ def current_session(ctx: Ctx) -> SessionOut:
         permissions=held,
         viewing_as=UserOut(id=viewing.id, name=viewing.name, email=viewing.email, title=viewing.title)
         if viewing else None,
+        scope=scope,
     )
 
 

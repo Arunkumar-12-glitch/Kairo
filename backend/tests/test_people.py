@@ -105,9 +105,12 @@ def test_explain_and_view_as(client: TestClient):
     assert client.post("/api/v1/auth/view-as", json={"user_id": vid}).status_code == 204
     s = client.get("/api/v1/auth/session").json()
     assert s["viewing_as"]["id"] == vid and "members.manage" not in s["permissions"]
+    assert s["scope"] == {"roles": ["Viewer in Care"], "whole_company": False, "departments": ["Care"],
+                          "departments_total": 2}
     assert client.post("/api/v1/departments", json={"name": "X"}).status_code == 403
     assert client.delete("/api/v1/auth/view-as").status_code == 204
-    assert client.get("/api/v1/auth/session").json()["viewing_as"] is None
+    back = client.get("/api/v1/auth/session").json()
+    assert back["viewing_as"] is None and back["scope"]["whole_company"] and back["scope"]["departments"] == []
 
 
 def test_reset_link_sets_a_new_password(client: TestClient):
