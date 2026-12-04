@@ -23,11 +23,8 @@ export interface BrandTokens {
   text: Oklch // brand-coloured text and links, >= 4.5:1 on surface and plane
   subtle: Oklch // selected rows, current nav item
   focus: Oklch
-  field: Oklch // the company-colour band at the top of every screen
-  fieldInk: Oklch // headline and active text on the band (>= 7:1)
-  fieldDim: Oklch // secondary text on the band (>= 4.5:1)
   adjusted: boolean // the button step differs from the seed's own lightness
-  ratios: { button: number; text: number; focus: number; fieldInk: number; fieldDim: number }
+  ratios: { button: number; text: number; focus: number }
 }
 
 export type SeedProblem = 'invalid' | 'grey'
@@ -76,16 +73,9 @@ export function brandTokens(seedHex: string, mode: Mode): BrandTokens {
 
   // The band is always a deep step of the tenant's hue, so any seed (even yellow) yields a band that carries
   // white text. Dark mode uses the deepest step so the band still separates from the dark page.
-  const field = steps[mode === 'light' ? 10 : 11]
-  const fieldInk: Oklch = { l: 0.97, c: Math.min(seed.c * 0.12, 0.02), h: seed.h }
-  let fieldDim: Oklch = { l: 0.8, c: Math.min(seed.c * 0.3, 0.05), h: seed.h }
-  while (contrast(fieldDim, field) < 4.5 && fieldDim.l < 0.95) fieldDim = { ...fieldDim, l: fieldDim.l + 0.02 }
 
   return {
     ramp: steps,
-    field,
-    fieldInk,
-    fieldDim,
     bg,
     bgHover,
     fgOnBrand,
@@ -97,8 +87,6 @@ export function brandTokens(seedHex: string, mode: Mode): BrandTokens {
       button: contrast(bg, fgOnBrand),
       text: contrast(text, surface),
       focus: contrast(focus, plane),
-      fieldInk: contrast(fieldInk, field),
-      fieldDim: contrast(fieldDim, field),
     },
   }
 }
@@ -113,7 +101,4 @@ export function applyBrand(seedHex: string, mode: Mode, root: HTMLElement = docu
   set('--brand-fg', t.text)
   set('--brand-subtle', t.subtle)
   set('--focus-ring', t.focus)
-  set('--field', t.field)
-  set('--field-ink', t.fieldInk)
-  set('--field-dim', t.fieldDim)
 }

@@ -2,7 +2,8 @@
 // screen's title names it, and the band is labelled in the caption. A table view sits behind a toggle.
 import { useId, useMemo, useRef, useState } from 'react'
 
-import { formatValue, shortTime } from './format'
+import { formatValue, shortTime } from '../../lib/format'
+import { Table } from '../../ui'
 import styles from './SeriesChart.module.css'
 
 export interface ChartPoint {
@@ -136,7 +137,7 @@ export function SeriesChart({ points, unit, label, highlightFrom, tone = 'affect
       </div>
       {table && (
         <div id={tableId} className={styles.tableWrap}>
-          <table className={styles.table}>
+          <Table>
             <caption className="visually-hidden">{label}</caption>
             <thead><tr><th scope="col">Time</th><th scope="col">Value</th><th scope="col">Normal range</th></tr></thead>
             <tbody>
@@ -148,7 +149,7 @@ export function SeriesChart({ points, unit, label, highlightFrom, tone = 'affect
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
       )}
     </div>

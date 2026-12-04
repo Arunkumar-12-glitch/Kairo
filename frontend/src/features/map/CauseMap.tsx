@@ -5,11 +5,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 
-import { ApiError, api, call } from '../api/client'
-import { type CauseMap as MapT, type Link as LinkT, linksQuery, mapQuery } from '../api/queries'
-import { can, useSession } from '../api/session'
-import { formatValue, plural } from '../domain/format'
-import { Button, FieldHeader, InlineAlert, PageBody, Section, Skeleton } from '../ui'
+import { ApiError, api, call } from '../../api/client'
+import { type CauseMap as MapT, type Link as LinkT, linksQuery, mapQuery } from '../../api/queries'
+import { can, useSession } from '../../api/session'
+import { formatValue, plural } from '../../lib/format'
+import { GLOSSARY } from '../../lib/glossary'
+import { Button, InlineAlert, KpiRow, PageBody, PageHeader, Panel, ScopeNote, Skeleton, Table } from '../../ui'
 import styles from './CauseMap.module.css'
 
 const NODE_W = 176
@@ -147,7 +148,7 @@ function Connections({ links }: { links: LinkT[] }) {
           {suggest.data && <span role="status" className={styles.muted}>{suggest.data.count ? `${plural(suggest.data.count, 'suggestion')} added below.` : 'No new connections found.'}</span>}
         </div>
       )}
-      <table className={styles.table}>
+      <Table>
         <thead>
           <tr><th scope="col">Cause</th><th scope="col">Effect</th><th scope="col">Delay</th><th scope="col">Evidence</th><th scope="col">Sign-off</th></tr>
         </thead>
@@ -178,29 +179,33 @@ function Connections({ links }: { links: LinkT[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </>
   )
 }
 
 export function CauseMap() {
+  const session = useSession()
   const map = useQuery(mapQuery)
   const links = useQuery(linksQuery)
   const proposed = links.data?.filter((l) => l.status === 'proposed').length ?? 0
   return (
     <>
-      <FieldHeader
+      <PageHeader
         title="Cause map"
-        description="Which metrics drive which. Kairo follows these connections to trace a change back to where it started. A connection between two departments counts once both leads confirm it."
-        stats={map.data && links.data ? [
-          { label: 'Metrics', value: String(map.data.lanes.reduce((n, l) => n + l.nodes.length, 0)) },
-          { label: 'Confirmed connections', value: String(links.data.filter((l) => l.status === 'approved').length) },
-          { label: 'Waiting for sign-off', value: String(proposed) },
-        ] : undefined}
+        scope={<ScopeNote scope={session.scope} explain={GLOSSARY.scope} />}
+        description="Which metrics drive which. Kairo follows these connections to trace a change back to where it started."
       />
       <PageBody>
+        {map.data && links.data && (
+          <KpiRow label="Cause map summary" items={[
+            { label: 'Metrics', value: String(map.data.lanes.reduce((n, l) => n + l.nodes.length, 0)) },
+            { label: 'Confirmed connections', value: String(links.data.filter((l) => l.status === 'approved').length), help: GLOSSARY.connection },
+            { label: 'Waiting for sign-off', value: String(proposed), help: GLOSSARY.signOff },
+          ]} />
+        )}
         <div className={styles.stack}>
-          <Section id="map" title="Map" meta={map.data?.hidden_departments ? `${plural(map.data.hidden_departments, 'department')} outside your view` : undefined}>
+          <Panel id="map" title="Map" meta={map.data?.hidden_departments ? `${plural(map.data.hidden_departments, 'department')} outside your view` : undefined}>
             {map.data ? (
               map.data.lanes.length ? <>
                 <Diagram map={map.data} />
@@ -211,10 +216,10 @@ export function CauseMap() {
                 </p>
               </> : <p className={styles.muted}>No metrics yet.</p>
             ) : <Skeleton height={320} />}
-          </Section>
-          <Section id="connections" title="Connections" meta={proposed ? `${proposed} waiting` : undefined}>
+          </Panel>
+          <Panel id="connections" title="Connections" help={GLOSSARY.signOff} meta={proposed ? `${proposed} waiting` : undefined}>
             {links.data ? <Connections links={links.data} /> : <Skeleton height={200} />}
-          </Section>
+          </Panel>
         </div>
       </PageBody>
     </>

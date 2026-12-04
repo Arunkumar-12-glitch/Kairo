@@ -4,12 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { ApiError } from '../api/client'
-import { type Sandbox as SandboxT, sandboxQuery } from '../api/queries'
-import { can, useSession } from '../api/session'
-import { dateTime } from '../domain/format'
-import { Button, FieldHeader, InlineAlert, PageBody, Section, Skeleton } from '../ui'
-import { SPEED_LABEL, speedText, useSandboxControls } from '../domain/sandbox'
+import { ApiError } from '../../api/client'
+import { type Sandbox as SandboxT, sandboxQuery } from '../../api/queries'
+import { can, useSession } from '../../api/session'
+import { dateTime } from '../../lib/format'
+import { KpiRow, Button, PageHeader, InlineAlert, PageBody, Panel, Skeleton , Table } from '../../ui'
+import { SPEED_LABEL, speedText, useSandboxControls } from './useSandboxControls'
+import { GLOSSARY } from '../../lib/glossary'
 import styles from './Sandbox.module.css'
 
 function Clock({ sb }: { sb: SandboxT }) {
@@ -55,26 +56,27 @@ export function Sandbox() {
   const [confirmReset, setConfirmReset] = useState(false)
   const sb = q.data
   if (q.error instanceof ApiError && q.error.status === 404) {
-    return <><FieldHeader title="Sandbox" description="This company uses live data, so it has no simulated clock." /><PageBody>{null}</PageBody></>
+    return <><PageHeader title="Sandbox" description="This company uses live data, so it has no simulated clock." /><PageBody>{null}</PageBody></>
   }
   return (
     <>
-      <FieldHeader
-        context={sb ? `Simulated company: ${sb.feed.scenario_name}` : 'Simulated data'}
+      <PageHeader
         title="Sandbox"
-        description={sb?.description}
-        stats={sb ? [
-          { label: 'Simulated time', value: dateTime(sb.feed.sim_now) },
-          { label: 'Clock', value: sb.feed.status === 'running' ? `Running, ${speedText(sb.feed.speed, sb.feed.step_seconds)}` : 'Paused' },
-          { label: 'Faults found', value: `${sb.ground_truth.filter((g) => g.detected).length} of ${sb.ground_truth.length}` },
-        ] : undefined}
+        description={sb ? `${sb.feed.scenario_name}. ${sb.description}` : undefined}
       />
       <PageBody>
+        {sb && (
+          <KpiRow label="Sandbox summary" items={[
+            { label: 'Simulated time', help: GLOSSARY.simulatedTime, value: new Date(sb.feed.sim_now).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) },
+            { label: 'Clock', value: sb.feed.status === 'running' ? 'Running' : 'Paused', note: sb.feed.status === 'running' ? speedText(sb.feed.speed, sb.feed.step_seconds) : undefined },
+            { label: 'Faults found', value: `${sb.ground_truth.filter((g) => g.detected).length} of ${sb.ground_truth.length}` },
+          ]} />
+        )}
         {!sb ? <Skeleton height={300} /> : (
           <div className={styles.cols}>
             <div className={styles.col}>
-              {control && <Section id="clock" title="Clock"><Clock sb={sb} /></Section>}
-              <Section id="faults" title="Faults" meta={control ? 'Start one, then move time forward' : undefined}>
+              {control && <Panel id="clock" title="Clock"><Clock sb={sb} /></Panel>}
+              <Panel id="faults" title="Faults" meta={control ? 'Start one, then move time forward' : undefined}>
                 <ul role="list" className={styles.faults}>
                   {sb.faults.map((f) => (
                     <li key={f.key} className={`${styles.fault} ${f.running_id ? styles.running : ''}`}>
@@ -82,11 +84,11 @@ export function Sandbox() {
                         <p className={styles.faultName}>{f.label}</p>
                         <p className={styles.faultMeta}>
                           {f.metric}{f.department ? `, ${f.department}` : ''}
-                          {f.running_id && <> · <strong>running</strong>{f.ends_at ? ` until ${dateTime(f.ends_at)}` : ''}</>}
+                          {f.running_id && f.ends_at ? ` · until ${dateTime(f.ends_at)}` : ''}
                         </p>
                       </div>
                       {control && (
-                        <Button size="s" variant={f.running_id ? 'danger' : 'secondary'}
+                        <Button size="s" variant="secondary"
                           isPending={fault.isPending && fault.variables?.key === f.key}
                           onPress={() => fault.mutate({ key: f.key, stop: f.running_id ?? undefined })}>
                           {f.running_id ? 'Stop' : 'Start'}
@@ -96,14 +98,14 @@ export function Sandbox() {
                   ))}
                 </ul>
                 {fault.error instanceof ApiError && <InlineAlert tone="error">{fault.error.message}</InlineAlert>}
-              </Section>
+              </Panel>
             </div>
             <div className={styles.col}>
-              <Section id="truth" title="Did Kairo find it?">
+              <Panel id="truth" title="Did Kairo find it?">
                 {sb.ground_truth.length === 0 ? (
                   <p className={styles.muted}>Start a fault and move time forward. Each fault you inject is listed here with whether Kairo detected it and named the right cause.</p>
                 ) : (
-                  <table className={styles.table}>
+                  <Table>
                     <thead><tr><th scope="col">Fault</th><th scope="col">Started</th><th scope="col">Detected</th><th scope="col">Cause</th></tr></thead>
                     <tbody>
                       {sb.ground_truth.map((g) => (
@@ -119,11 +121,11 @@ export function Sandbox() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 )}
-              </Section>
+              </Panel>
               {control && (
-                <Section id="reset" title="Start over">
+                <Panel id="reset" title="Start over">
                   <p className={styles.muted}>Clears problems and faults and rebuilds 28 days of history. Departments, people and pages stay.</p>
                   <div className={styles.resetRow}>
                     {confirmReset ? (
@@ -137,7 +139,7 @@ export function Sandbox() {
                       </>
                     ) : <Button variant="danger" onPress={() => setConfirmReset(true)}>Reset the sandbox</Button>}
                   </div>
-                </Section>
+                </Panel>
               )}
             </div>
           </div>

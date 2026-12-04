@@ -1,0 +1,44 @@
+.wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body);
+}
+
+.table th {
+  font: var(--type-label);
+  color: var(--fg-2);
+  text-align: left;
+  white-space: nowrap;
+  padding: var(--space-3) var(--space-5);
+  background: var(--bg-sunken);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.table td {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line-1);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: var(--bg-hover);
+}
+
+.table td a {
+  font-weight: 500;
+  color: var(--fg-1);
+  text-decoration: none;
+}
+
+.table td a:hover {
+  color: var(--brand-fg);
+  text-decoration: underline;
+}

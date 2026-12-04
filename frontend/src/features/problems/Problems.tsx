@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 
-import { type ProblemFilter, problemsQuery, summaryQuery } from '../api/queries'
-import { ProblemList } from '../domain/ProblemList'
-import { FieldHeader, PageBody, Section, Skeleton } from '../ui'
+import { type ProblemFilter, problemsQuery, summaryQuery } from '../../api/queries'
+import { ProblemList } from './ProblemList'
+import { PageBody, PageHeader, Panel, ScopeNote, Skeleton, Tabs } from '../../ui'
+import { GLOSSARY } from '../../lib/glossary'
+import { useSession } from '../../api/session'
 import styles from './Problems.module.css'
 
 const route = getRouteApi('/app/problems')
@@ -21,28 +23,27 @@ export function Problems() {
   const summary = useQuery(summaryQuery)
   const now = summary.data?.data_at ? new Date(summary.data.data_at) : undefined
   const tab = TABS.find((t) => t.id === filter) ?? TABS[0]
+  const session = useSession()
   return (
     <>
-      <FieldHeader
+      <PageHeader
         title="Problems"
-        description="Each problem is a change outside a metric's normal range, traced to where it started and given to the lead of that department."
+        description="Changes outside a metric's normal range, traced to where they started and given to the department that owns the cause."
+        scope={<ScopeNote scope={session.scope} explain={GLOSSARY.scope} />}
+        tabs={<Tabs label="Filter problems" items={TABS.map((t) => ({
+          to: '/problems',
+          label: t.label,
+          search: { show: t.id === 'active' ? undefined : t.id },
+          current: t.id === filter,
+          meta: t.id === 'active' ? summary.data?.open_count : t.id === 'mine' ? summary.data?.needs_you_count : undefined,
+        }))} />}
       />
       <PageBody>
-        <nav aria-label="Filter problems" className={styles.tabs}>
-          {TABS.map((t) => (
-            <Link key={t.id} to="/problems" search={{ show: t.id === 'active' ? undefined : t.id }}
-              className={styles.tab} aria-current={t.id === filter ? 'page' : undefined}>
-              {t.label}
-              {t.id === 'active' && summary.data && <span className="num"> {summary.data.open_count}</span>}
-              {t.id === 'mine' && summary.data && <span className="num"> {summary.data.needs_you_count}</span>}
-            </Link>
-          ))}
-        </nav>
-        <Section id="list" title={tab.label}>
+        <Panel id="list" title={`${tab.label} problems`} body="flush">
           {list.data
             ? <ProblemList rows={list.data} now={now} empty={tab.empty} />
             : <div className={styles.loading}><Skeleton height={22} width="70%" /><Skeleton height={22} width="60%" /><Skeleton height={22} width="65%" /></div>}
-        </Section>
+        </Panel>
       </PageBody>
     </>
   )

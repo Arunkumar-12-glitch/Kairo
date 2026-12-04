@@ -1,23 +1,24 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .heading {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .title {
   font: var(--type-title);
-  font-stretch: var(--stretch-title);
-  letter-spacing: var(--track-title);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
 }
 
 .lead {
+  font: var(--type-small);
   color: var(--fg-2);
 }
 

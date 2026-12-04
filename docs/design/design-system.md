@@ -1,5 +1,9 @@
 # Kairo design system
 
+> **December 2026:** navigation, page layout, type and code structure are now defined in
+> [frontend-architecture.md](frontend-architecture.md), which replaces the company-colour band direction in §2 and
+> the Archivo type scale in §3. Status and data-viz colours below still apply.
+
 Version 2.0, December 2026. Replaces the v1 styles entirely. Implementation lives in `frontend/src/ui/` (components)
 and `frontend/src/styles/` (tokens). Evidence: research report §"Tenants choose one colour" and the data-viz method
 (categorical palette validated with `validate_palette.js` on Kairo's own surfaces).

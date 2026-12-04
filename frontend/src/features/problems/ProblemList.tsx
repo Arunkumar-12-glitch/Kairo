@@ -1,19 +1,21 @@
 // Problems as rows: what moved, where it started, who owns it, and whether it waits on the reader.
 import { Link } from '@tanstack/react-router'
 
-import type { ProblemRow } from '../api/queries'
-import { ago } from './format'
+import type { ProblemRow } from '../../api/queries'
+import { ago } from '../../lib/format'
+import { StatusBadge, type StatusTone } from '../../ui'
 import styles from './ProblemList.module.css'
 
-const STATUS: Record<ProblemRow['status'], string> = {
-  open: 'Open',
-  acknowledged: 'Acknowledged',
-  actioned: 'Action approved',
-  resolved: 'Resolved',
+const STATUS: Record<ProblemRow['status'], [string, StatusTone]> = {
+  open: ['Open', 'affected'],
+  acknowledged: ['Acknowledged', 'neutral'],
+  actioned: ['Action approved', 'brand'],
+  resolved: ['Resolved', 'good'],
 }
 
 export function StatusPill({ status }: { status: ProblemRow['status'] }) {
-  return <span className={`${styles.pill} ${styles[status]}`}>{STATUS[status]}</span>
+  const [label, tone] = STATUS[status]
+  return <StatusBadge tone={tone}>{label}</StatusBadge>
 }
 
 interface Props {

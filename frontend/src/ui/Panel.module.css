@@ -1,0 +1,77 @@
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-l);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 48px;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.title {
+  font: var(--type-heading);
+  color: var(--fg-1);
+}
+
+.meta {
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.meta a {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.meta a:hover {
+  text-decoration: underline;
+}
+
+.padded {
+  padding: var(--space-5);
+}
+
+.flush {
+  padding: 0;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.wide {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 960px) {
+  .wide,
+  .even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tables run edge to edge inside a padded panel. */
+.padded > [data-table] {
+  margin-inline: calc(var(--space-5) * -1);
+}
+
+.padded > [data-table]:first-child {
+  margin-top: calc(var(--space-5) * -1);
+}
+
+.padded > [data-table]:last-child {
+  margin-bottom: calc(var(--space-5) * -1);
+}

@@ -2,9 +2,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  font-weight: 850;
-  font-size: 1.1875rem;
-  font-stretch: 120%;
+  font-weight: 600;
+  font-size: 1.0625rem;
   letter-spacing: -0.01em;
-  color: var(--field-ink);
+  color: var(--fg-1);
 }

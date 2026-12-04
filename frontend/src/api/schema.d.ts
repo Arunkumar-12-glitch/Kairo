@@ -2016,6 +2016,30 @@ export interface components {
             /** Ground Truth */
             ground_truth: components["schemas"]["GroundTruthOut"][];
         };
+        /**
+         * ScopeOut
+         * @description What the person can see, in words the product can show: their roles and the departments whose data
+         *     reaches them.
+         */
+        ScopeOut: {
+            /**
+             * Departments
+             * @description Departments whose metrics they can see (empty when whole_company)
+             */
+            departments: string[];
+            /** Departments Total */
+            departments_total: number;
+            /**
+             * Roles
+             * @description "Manager in Fulfilment", one per role assignment
+             */
+            roles: string[];
+            /**
+             * Whole Company
+             * @description Their data view covers every department
+             */
+            whole_company: boolean;
+        };
         /** SeriesOut */
         SeriesOut: {
             /**
@@ -2036,6 +2060,7 @@ export interface components {
              * @description Permissions held somewhere in the company; drives navigation
              */
             permissions: string[];
+            scope: components["schemas"]["ScopeOut"];
             tenant: components["schemas"]["TenantOut"];
             user: components["schemas"]["UserOut"];
             viewing_as?: components["schemas"]["UserOut"] | null;

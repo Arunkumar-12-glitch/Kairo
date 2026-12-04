@@ -5,14 +5,14 @@ import { Link, Outlet } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { Form } from 'react-aria-components'
 
-import { ApiError, type Schemas, api, call } from '../api/client'
+import { ApiError, type Schemas, api, call } from '../../api/client'
 import {
   type DepartmentAdmin, type Member, type Role, departmentsAdminQuery, membersQuery, permissionsQuery, rolesQuery,
-} from '../api/queries'
-import { can, useSession } from '../api/session'
-import { ago, dateTime } from '../domain/format'
-import { Button, Dialog, FieldHeader, InlineAlert, PageBody, Section, SelectField, Skeleton, TabNav, TextField } from '../ui'
-import { invalidatePeople } from '../domain/people'
+} from '../../api/queries'
+import { can, useSession } from '../../api/session'
+import { ago, dateTime } from '../../lib/format'
+import { Button, Dialog, PageHeader, InlineAlert, PageBody, Panel, SelectField, Skeleton, Tabs, TextField , Table } from '../../ui'
+import { invalidatePeople } from './invalidatePeople'
 import a from './admin.module.css'
 
 export function CopyLink({ url, note }: { url: string; note: string }) {
@@ -101,13 +101,13 @@ export function MembersTab() {
   const rows = (members.data ?? []).filter((m: Member) =>
     !filter || `${m.name} ${m.email} ${m.title ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
   return (
-    <Section id="members" title="Members" meta={members.data ? String(members.data.length) : undefined}>
+    <Panel id="members" title="Members" meta={members.data ? String(members.data.length) : undefined}>
       <div className={a.toolbar}>
         <TextField label="Find a person" value={filter} onChange={setFilter} placeholder="Name or email" />
         {admin && <Button variant="primary" onPress={() => setInviting(true)}>Invite someone</Button>}
       </div>
       {!members.data ? <Skeleton height={200} /> : (
-        <table className={a.table}>
+        <Table>
           <thead><tr><th scope="col">Name</th><th scope="col">Roles</th><th scope="col">Status</th><th scope="col">Last active</th></tr></thead>
           <tbody>
             {rows.map((m) => (
@@ -120,11 +120,11 @@ export function MembersTab() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
       {rows.length === 0 && members.data && <p className={a.muted}>Nobody matches "{filter}".</p>}
       {admin && <InviteDialog isOpen={inviting} onOpenChange={setInviting} />}
-    </Section>
+    </Panel>
   )
 }
 
@@ -189,10 +189,10 @@ export function DepartmentsTab() {
   const [open, setOpen] = useState<DepartmentAdmin | 'new' | null>(null)
   const admin = can(session, 'members.manage')
   return (
-    <Section id="departments" title="Departments" meta={units.data ? String(units.data.length) : undefined}>
+    <Panel id="departments" title="Departments" meta={units.data ? String(units.data.length) : undefined}>
       {admin && <div className={a.toolbar}><span /><Button variant="primary" onPress={() => setOpen('new')}>Add a department</Button></div>}
       {!units.data ? <Skeleton height={200} /> : (
-        <table className={a.table}>
+        <Table>
           <thead><tr><th scope="col">Department</th><th scope="col">Lead</th><th scope="col">People</th><th scope="col">Metrics</th>{admin && <th scope="col"><span className="visually-hidden">Actions</span></th>}</tr></thead>
           <tbody>
             {units.data.map((u) => (
@@ -206,10 +206,10 @@ export function DepartmentsTab() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
       {open !== null && units.data && <DepartmentDialog key={open === 'new' ? 'new' : open.id} dept={open} units={units.data} onClose={() => setOpen(null)} />}
-    </Section>
+    </Panel>
   )
 }
 
@@ -286,13 +286,13 @@ export function RolesTab() {
   const manage = can(session, 'roles.manage')
   const describe = new Map((catalog.data ?? []).map((p) => [p.key, p.description]))
   return (
-    <Section id="roles" title="Roles" meta={roles.data ? String(roles.data.length) : undefined}>
-      <p className={a.muted} style={{ paddingTop: 'var(--space-5)' }}>
+    <Panel id="roles" title="Roles" meta={roles.data ? String(roles.data.length) : undefined}>
+      <p className={a.muted}>
         A role is a set of permissions. Giving someone a role in a department lets them use those permissions there and in every department inside it.
       </p>
       {manage && <div className={a.toolbar}><span /><Button variant="primary" onPress={() => setOpen('new')}>Create a role</Button></div>}
       {!roles.data ? <Skeleton height={200} /> : (
-        <table className={a.table}>
+        <Table>
           <thead><tr><th scope="col">Role</th><th scope="col">Can</th><th scope="col">People</th>{manage && <th scope="col"><span className="visually-hidden">Actions</span></th>}</tr></thead>
           <tbody>
             {roles.data.map((r) => (
@@ -304,10 +304,10 @@ export function RolesTab() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
       {open !== null && <RoleDialog key={open === 'new' ? 'new' : open.id} role={open} onClose={() => setOpen(null)} />}
-    </Section>
+    </Panel>
   )
 }
 
@@ -316,13 +316,16 @@ export function People() {
   const units = useQuery(departmentsAdminQuery)
   return (
     <>
-      <FieldHeader title="People" description="Who is in the company, which departments they belong to, and what each role lets them do." />
-      <PageBody>
-        <TabNav label="People" items={[
+      <PageHeader
+        title="People"
+        description="Who is in the company, which departments they belong to, and what each role lets them do."
+        tabs={<Tabs label="People" items={[
           { to: '/people', label: 'Members', meta: members.data?.length },
           { to: '/people/departments', label: 'Departments', meta: units.data?.length },
           { to: '/people/roles', label: 'Roles' },
-        ]} />
+        ]} />}
+      />
+      <PageBody>
         <Outlet />
       </PageBody>
     </>

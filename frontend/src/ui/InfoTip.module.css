@@ -1,0 +1,47 @@
+.button {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: var(--space-2);
+  vertical-align: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+
+.button[data-hovered],
+.button[data-pressed] {
+  color: var(--fg-1);
+}
+
+.button[data-focus-visible] {
+  outline: 2px solid var(--focus-ring);
+}
+
+.popover {
+  max-width: 300px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog {
+  padding: var(--space-4) var(--space-5);
+  outline: none;
+}
+
+.title {
+  font: var(--type-body-strong);
+  color: var(--fg-1);
+}
+
+.text {
+  font: var(--type-small);
+  color: var(--fg-2);
+  margin-top: var(--space-2);
+}

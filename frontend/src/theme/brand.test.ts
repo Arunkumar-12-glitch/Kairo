@@ -29,8 +29,6 @@ describe('brand tokens', () => {
         expect(contrast(t.text, plane), `${hex} text on plane`).toBeGreaterThanOrEqual(4.5)
         expect(contrast(t.focus, plane), `${hex} focus`).toBeGreaterThanOrEqual(3)
         expect(contrast(t.focus, surface), `${hex} focus on surface`).toBeGreaterThanOrEqual(3)
-        expect(t.ratios.fieldInk, `${hex} band headline`).toBeGreaterThanOrEqual(7)
-        expect(t.ratios.fieldDim, `${hex} band secondary text`).toBeGreaterThanOrEqual(4.5)
       }
     })
   }

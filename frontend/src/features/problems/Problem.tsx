@@ -2,14 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { ApiError, api, call } from '../api/client'
-import { type Problem as ProblemT, problemQuery, seriesQuery, summaryQuery } from '../api/queries'
-import { useSession } from '../api/session'
-import { StatusPill } from '../domain/ProblemList'
-import { SeriesChart } from '../domain/SeriesChart'
-import { Trace } from '../domain/Trace'
-import { ago, dateTime, formatChange, formatMoney } from '../domain/format'
-import { Button, FieldHeader, InlineAlert, PageBody, Section, Skeleton, TextField } from '../ui'
+import { ApiError, api, call } from '../../api/client'
+import { type Problem as ProblemT, problemQuery, seriesQuery, summaryQuery } from '../../api/queries'
+import { useSession } from '../../api/session'
+import { StatusPill } from './ProblemList'
+import { SeriesChart } from '../data/SeriesChart'
+import { Trace } from './Trace'
+import { ago, dateTime, formatChange, formatMoney } from '../../lib/format'
+import { Button, PageHeader, InlineAlert, PageBody, Panel, Skeleton, TextField , Table, StatusBadge } from '../../ui'
+import { GLOSSARY } from '../../lib/glossary'
+import { ProblemProgress } from './ProblemProgress'
 import styles from './Problem.module.css'
 
 const route = getRouteApi('/app/problems/$id')
@@ -122,29 +124,32 @@ export function Problem() {
   if (q.error instanceof ApiError && q.error.status === 404) {
     return (
       <>
-        <FieldHeader title="This problem isn't available" description="It doesn't exist, or it belongs to departments outside your view." />
+        <PageHeader title="This problem isn't available" description="It doesn't exist, or it belongs to departments outside your view." />
         <PageBody><Link to="/problems">Back to problems</Link></PageBody>
       </>
     )
   }
   const p = q.data
-  if (!p) return <><FieldHeader title={<Skeleton height={32} width="50%" />} /><PageBody><Skeleton height={240} /></PageBody></>
+  if (!p) return <><PageHeader title={<Skeleton height={32} width="50%" />} /><PageBody><Skeleton height={240} /></PageBody></>
   return (
     <>
-      <FieldHeader
-        context={<><Link to="/problems">Problems</Link> · #{p.number} · opened {ago(p.opened_at, now)}{p.sandbox ? ' · sandbox' : ''}</>}
+      <PageHeader
+        breadcrumb={<><Link to="/problems">Problems</Link> / #{p.number}</>}
         title={p.title}
+        description={<>Opened {ago(p.opened_at, now)}{p.owner?.name ? `, owned by ${p.owner.name}` : ''}{p.sandbox ? ' (sandbox)' : ''}</>}
         actions={<StatusPill status={p.status} />}
-      >
-        {p.trace.length > 0 && (
-          <Trace tone="field" label={`How problem ${p.number} travelled`}
-            steps={p.trace.map((st) => ({ ...st, change: st.change ?? undefined, when: st.when ?? undefined }))} />
-        )}
-      </FieldHeader>
+      />
       <PageBody>
+        <Panel id="progress" title="Progress"><ProblemProgress p={p} /></Panel>
+        {p.trace.length > 0 && (
+          <Panel id="trace" title="How it travelled" help={GLOSSARY.cause}>
+            <Trace label={`How problem ${p.number} travelled`}
+              steps={p.trace.map((st) => ({ ...st, change: st.change ?? undefined, when: st.when ?? undefined }))} />
+          </Panel>
+        )}
         <div className={styles.cols}>
           <div className={styles.mainCol}>
-            <Section id="what" title="What happened"
+            <Panel id="what" title="What happened" help={GLOSSARY.confidence}
               meta={p.confidence && <span className={`${styles.conf} ${styles[p.confidence]}`}>{p.confidence} confidence</span>}>
               <p className={styles.narrative}>{p.narrative}</p>
               <p className={styles.muted}>{p.confidence_reason}</p>
@@ -166,34 +171,34 @@ export function Problem() {
                   )}
                 </ul>
               )}
-            </Section>
-            <Section id="chart" title="The change">
+            </Panel>
+            <Panel id="chart" title="The change" help={GLOSSARY.normalRange}>
               <div className={styles.chart}><TargetChart p={p} /></div>
-            </Section>
-            <Section id="metrics" title="Metrics involved"
+            </Panel>
+            <Panel id="metrics" title="Metrics involved"
               meta={p.hidden_metrics > 0 ? `${p.hidden_metrics} more outside your view` : undefined}>
-              <table className={styles.table}>
+              <Table>
                 <thead><tr><th scope="col">Metric</th><th scope="col">Department</th><th scope="col">Role</th><th scope="col">Change</th><th scope="col">Started</th></tr></thead>
                 <tbody>
                   {p.metrics.map((m) => (
                     <tr key={m.id}>
                       <td><Link to="/data/metrics/$id" params={{ id: m.id }}>{m.name}</Link></td>
                       <td>{m.unit_name}</td>
-                      <td><span className={`${styles.role} ${styles[m.role]}`}>{m.role === 'cause' ? 'Cause' : m.role === 'noticed' ? 'Noticed' : 'Affected'}</span></td>
+                      <td><StatusBadge tone={m.role === 'cause' ? 'cause' : 'affected'}>{m.role === 'cause' ? 'Cause' : m.role === 'noticed' ? 'Noticed' : 'Affected'}</StatusBadge></td>
                       <td className="num">{formatChange(m.delta_pct)}</td>
                       <td>{dateTime(m.onset)}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </Section>
+              </Table>
+            </Panel>
           </div>
           <div className={styles.sideCol}>
-            <Section id="act" title={p.status === 'resolved' ? 'Outcome' : 'What to do'}>
+            <Panel id="act" title={p.status === 'resolved' ? 'Outcome' : 'What to do'}>
               <Act p={p} />
               {p.status === 'resolved' && <Feedback p={p} />}
-            </Section>
-            <Section id="timeline" title="Timeline">
+            </Panel>
+            <Panel id="timeline" title="Timeline">
               <ol className={styles.timeline}>
                 {p.timeline.map((e, i) => (
                   <li key={i}>
@@ -203,7 +208,7 @@ export function Problem() {
                   </li>
                 ))}
               </ol>
-            </Section>
+            </Panel>
           </div>
         </div>
       </PageBody>

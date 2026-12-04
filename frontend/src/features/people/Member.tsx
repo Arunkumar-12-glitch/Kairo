@@ -4,12 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { ApiError, api, call } from '../api/client'
-import { departmentsAdminQuery, memberQuery, permissionsQuery, rolesQuery } from '../api/queries'
-import { can, refreshSession, useSession } from '../api/session'
-import { ago, dateTime } from '../domain/format'
-import { Button, FieldHeader, InlineAlert, PageBody, Section, SelectField, Skeleton } from '../ui'
-import { invalidatePeople } from '../domain/people'
+import { ApiError, api, call } from '../../api/client'
+import { departmentsAdminQuery, memberQuery, permissionsQuery, rolesQuery } from '../../api/queries'
+import { can, refreshSession, useSession } from '../../api/session'
+import { ago, dateTime } from '../../lib/format'
+import { KpiRow, Button, PageHeader, InlineAlert, PageBody, Panel, SelectField, Skeleton , Table } from '../../ui'
+import { invalidatePeople } from './invalidatePeople'
 import { CopyLink } from './People'
 import a from './admin.module.css'
 
@@ -27,7 +27,7 @@ function Explain({ userId }: { userId: string }) {
     })),
   })
   return (
-    <div className={a.form} style={{ paddingTop: 'var(--space-5)' }}>
+    <div className={a.form}>
       <SelectField label="Can they" value={permission} onChange={setPermission}
         options={(catalog.data ?? []).map((p) => ({ value: p.key, label: p.description.charAt(0).toLowerCase() + p.description.slice(1) }))} />
       <SelectField label="In" value={unit} onChange={setUnit}
@@ -85,33 +85,33 @@ export function Member() {
   const anyError = [addRole, removeRole, setStatus, resetLink, renew, revoke, viewAs].map((m) => m.error).find((e) => e instanceof ApiError) as ApiError | undefined
 
   if (q.error instanceof ApiError && q.error.status === 404) {
-    return <><FieldHeader title="This person isn't available" /><PageBody><Link to="/people">Back to people</Link></PageBody></>
+    return <><PageHeader title="This person isn't available" /><PageBody><Link to="/people">Back to people</Link></PageBody></>
   }
   const m = q.data
-  if (!m) return <><FieldHeader title={<Skeleton height={32} width="30%" />} /><PageBody><Skeleton height={200} /></PageBody></>
+  if (!m) return <><PageHeader title={<Skeleton height={32} width="30%" />} /><PageBody><Skeleton height={200} /></PageBody></>
   const describe = new Map((catalog.data ?? []).map((p) => [p.key, p.description]))
   const isMe = m.id === session.user.id
   return (
     <>
-      <FieldHeader
-        context={<><Link to="/people">People</Link>{m.title ? ` · ${m.title}` : ''}</>}
+      <PageHeader
+        breadcrumb={<><Link to="/people">People</Link> / {m.name}</>}
         title={m.name}
-        description={m.email}
-        stats={[
-          { label: 'Status', value: m.status === 'active' ? 'Active' : m.status === 'invited' ? 'Invited' : 'Disabled' },
-          { label: 'Last active', value: m.last_seen_at ? ago(m.last_seen_at) : 'Never' },
-          { label: 'Leads', value: m.leads.length ? m.leads.map((l) => l.name).join(', ') : 'No department' },
-        ]}
+        description={<>{m.email}{m.title ? ` · ${m.title}` : ''}</>}
         actions={admin && !isMe && m.status === 'active' && !session.viewing_as
           ? <Button onPress={() => viewAs.mutate()} isPending={viewAs.isPending}>See Kairo as {m.name.split(' ')[0]}</Button>
           : undefined}
       />
       <PageBody>
+        <KpiRow label="Account summary" items={[
+          { label: 'Status', value: m.status === 'active' ? 'Active' : m.status === 'invited' ? 'Invited' : 'Disabled' },
+          { label: 'Last active', value: m.last_seen_at ? ago(m.last_seen_at) : 'Never' },
+          { label: 'Leads', value: m.leads.length ? m.leads.map((l) => l.name).join(', ') : 'No department' },
+        ]} />
         {anyError && <div style={{ marginBottom: 'var(--space-6)' }}><InlineAlert tone="error">{anyError.message}</InlineAlert></div>}
         <div className={a.cols}>
           <div className={a.stack}>
-            <Section id="roles" title="Roles">
-              <table className={a.table}>
+            <Panel id="roles" title="Roles">
+              <Table>
                 <thead><tr><th scope="col">Role</th><th scope="col">In</th><th scope="col">Since</th>{admin && <th scope="col"><span className="visually-hidden">Actions</span></th>}</tr></thead>
                 <tbody>
                   {m.assignments.map((x) => (
@@ -123,7 +123,7 @@ export function Member() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
               {admin && (
                 <div className={a.toolbar}>
                   <SelectField label="Add role" value={role || (roles.data?.find((r) => r.key === 'viewer')?.id ?? '')} onChange={setRole}
@@ -133,25 +133,25 @@ export function Member() {
                   <Button onPress={() => addRole.mutate()} isPending={addRole.isPending}>Add</Button>
                 </div>
               )}
-            </Section>
-            <Section id="access" title="What they can do">
+            </Panel>
+            <Panel id="access" title="What they can do">
               {m.access.length === 0 ? <p className={a.muted}>Nothing yet: they have no roles.</p> : (
-                <table className={a.table}>
+                <Table>
                   <thead><tr><th scope="col">Department</th><th scope="col">Permissions</th></tr></thead>
                   <tbody>
                     {m.access.map((u) => (
                       <tr key={u.unit_id}><td className={a.strong}>{u.unit_name}</td><td>{u.permissions.map((p) => describe.get(p) ?? p).join('; ')}</td></tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               )}
-            </Section>
+            </Panel>
           </div>
           <div className={a.stack}>
-            {(admin || isMe) && <Section id="explain" title="Check access"><Explain userId={m.id} /></Section>}
+            {(admin || isMe) && <Panel id="explain" title="Check access"><Explain userId={m.id} /></Panel>}
             {admin && !isMe && (
-              <Section id="account" title="Account">
-                <div className={a.form} style={{ paddingTop: 'var(--space-5)' }}>
+              <Panel id="account" title="Account">
+                <div className={a.form}>
                   {m.status === 'invited' ? (
                     renew.data ? <CopyLink url={renew.data.url} note="The old link no longer works." /> : (
                       <div className={a.actions}>
@@ -173,7 +173,7 @@ export function Member() {
                     </>
                   )}
                 </div>
-              </Section>
+              </Panel>
             )}
           </div>
         </div>

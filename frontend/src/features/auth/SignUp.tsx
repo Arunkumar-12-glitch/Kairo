@@ -3,9 +3,9 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Form } from 'react-aria-components'
 
-import { ApiError, type Schemas, api, call } from '../api/client'
-import { refreshSession } from '../api/session'
-import { Button, ChoiceGroup, InlineAlert, TextField } from '../ui'
+import { ApiError, type Schemas, api, call } from '../../api/client'
+import { refreshSession } from '../../api/session'
+import { Button, ChoiceGroup, InlineAlert, TextField } from '../../ui'
 import { AuthLayout } from './AuthLayout'
 import s from './auth.module.css'
 

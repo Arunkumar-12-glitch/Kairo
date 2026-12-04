@@ -1,8 +1,8 @@
 // Sandbox clock and fault controls, shared by the Sandbox screen and the bar every sandbox screen shows.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { type Schemas, api, call } from '../api/client'
-import { type Sandbox as SandboxT, sandboxQuery } from '../api/queries'
+import { type Schemas, api, call } from '../../api/client'
+import { type Sandbox as SandboxT, sandboxQuery } from '../../api/queries'
 
 export const SPEED_LABEL: Record<string, string> = { '0.1': 'Slow', '1': 'Normal', '6': 'Fast' }
 

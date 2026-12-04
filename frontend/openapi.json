@@ -3057,6 +3057,45 @@
         "title": "SandboxOut",
         "type": "object"
       },
+      "ScopeOut": {
+        "additionalProperties": false,
+        "description": "What the person can see, in words the product can show: their roles and the departments whose data\nreaches them.",
+        "properties": {
+          "departments": {
+            "description": "Departments whose metrics they can see (empty when whole_company)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Departments",
+            "type": "array"
+          },
+          "departments_total": {
+            "title": "Departments Total",
+            "type": "integer"
+          },
+          "roles": {
+            "description": "\"Manager in Fulfilment\", one per role assignment",
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "whole_company": {
+            "description": "Their data view covers every department",
+            "title": "Whole Company",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roles",
+          "whole_company",
+          "departments",
+          "departments_total"
+        ],
+        "title": "ScopeOut",
+        "type": "object"
+      },
       "SeriesOut": {
         "properties": {
           "metric_id": {
@@ -3098,6 +3137,9 @@
             "title": "Permissions",
             "type": "array"
           },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeOut"
+          },
           "tenant": {
             "$ref": "#/components/schemas/TenantOut"
           },
@@ -3119,7 +3161,8 @@
           "user",
           "tenant",
           "branding",
-          "permissions"
+          "permissions",
+          "scope"
         ],
         "title": "SessionOut",
         "type": "object"

@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { ApiError, api, call } from '../api/client'
-import { linksQuery, metricQuery, seriesQuery } from '../api/queries'
-import { ProblemList } from '../domain/ProblemList'
-import { SeriesChart } from '../domain/SeriesChart'
-import { formatValue } from '../domain/format'
-import { FieldHeader, PageBody, Section, Skeleton } from '../ui'
+import { ApiError, api, call } from '../../api/client'
+import { linksQuery, metricQuery, seriesQuery } from '../../api/queries'
+import { ProblemList } from '../problems/ProblemList'
+import { SeriesChart } from './SeriesChart'
+import { formatValue } from '../../lib/format'
+import { KpiRow, PageHeader, PageBody, Panel, Skeleton } from '../../ui'
+import { GLOSSARY } from '../../lib/glossary'
 import styles from './Metric.module.css'
 
 const route = getRouteApi('/app/data/metrics/$id')
@@ -31,28 +32,28 @@ export function Metric() {
     queryFn: () => call(api.GET('/api/v1/metrics/{metric_id}/problems', { params: { path: { metric_id: id } } })),
   })
   if (metric.error instanceof ApiError && metric.error.status === 404) {
-    return <><FieldHeader title="This metric isn't available" description="It doesn't exist, or it belongs to a department outside your view." /><PageBody><Link to="/data">Back to data</Link></PageBody></>
+    return <><PageHeader title="This metric isn't available" description="It doesn't exist, or it belongs to a department outside your view." /><PageBody><Link to="/data">Back to data</Link></PageBody></>
   }
   const m = metric.data
-  if (!m) return <><FieldHeader title={<Skeleton height={32} width="40%" />} /><PageBody><Skeleton height={240} /></PageBody></>
+  if (!m) return <><PageHeader title={<Skeleton height={32} width="40%" />} /><PageBody><Skeleton height={240} /></PageBody></>
   const drivers = links.data?.filter((l) => l.effect.id === m.id && l.status === 'approved') ?? []
   const drives = links.data?.filter((l) => l.cause.id === m.id && l.status === 'approved') ?? []
   const gran = m.granularity_seconds >= 86400 ? 'daily' : m.granularity_seconds >= 3600 ? 'hourly' : `every ${m.granularity_seconds / 60} min`
   return (
     <>
-      <FieldHeader
-        context={<><Link to="/data">Data</Link> · {m.unit_name}</>}
+      <PageHeader
+        breadcrumb={<><Link to="/data">Metrics</Link> / {m.unit_name}</>}
         title={m.name}
         description={m.description || undefined}
-        stats={[
-          { label: 'Latest', value: formatValue(m.last_value, m.unit) },
-          { label: 'Status', value: STATUS[m.status] },
-          { label: 'Readings', value: gran },
-        ]}
       />
       <PageBody>
+        <KpiRow label="Metric summary" items={[
+          { label: 'Latest', value: formatValue(m.last_value, m.unit) },
+          { label: 'Status', value: STATUS[m.status], help: GLOSSARY.normalRange },
+          { label: 'Readings', value: gran },
+        ]} />
         <div className={styles.stack}>
-          <Section id="history" title="History"
+          <Panel id="history" title="History"
             meta={
               <div role="radiogroup" aria-label="Range" className={styles.ranges}>
                 {RANGES.map((r) => (
@@ -65,9 +66,9 @@ export function Metric() {
               {series.data ? <SeriesChart points={series.data.points} unit={m.unit} label={`${m.name}, ${RANGES.find((r) => r.steps === steps)?.label}`}
                 tone={m.status === 'cause' ? 'cause' : 'affected'} /> : <Skeleton height={240} />}
             </div>
-          </Section>
+          </Panel>
           <div className={styles.cols}>
-            <Section id="connections" title="Connections">
+            <Panel id="connections" title="Connections">
               <dl className={styles.conns}>
                 <dt>Driven by</dt>
                 <dd>{drivers.length ? drivers.map((l) => <span key={l.id}>{l.cause.id && l.cause.visible ? <Link to="/data/metrics/$id" params={{ id: l.cause.id }}>{l.cause.name}</Link> : l.cause.name} <span className={styles.dim}>({l.cause.unit_name})</span></span>) : 'Nothing confirmed'}</dd>
@@ -75,10 +76,10 @@ export function Metric() {
                 <dd>{drives.length ? drives.map((l) => <span key={l.id}>{l.effect.id && l.effect.visible ? <Link to="/data/metrics/$id" params={{ id: l.effect.id }}>{l.effect.name}</Link> : l.effect.name} <span className={styles.dim}>({l.effect.unit_name})</span></span>) : 'Nothing confirmed'}</dd>
               </dl>
               <p className={styles.dim}><Link to="/map">Open the cause map</Link></p>
-            </Section>
-            <Section id="problems" title="Problems involving it">
+            </Panel>
+            <Panel id="problems" title="Problems involving it">
               {problems.data ? <ProblemList rows={problems.data} empty="None so far." /> : <Skeleton height={60} />}
-            </Section>
+            </Panel>
           </div>
         </div>
       </PageBody>

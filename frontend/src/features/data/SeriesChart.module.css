@@ -37,7 +37,7 @@
 
 .window {
   fill: var(--affected-bg);
-  opacity: 0.55;
+  opacity: 0.4;
 }
 
 .cause .window {
@@ -124,7 +124,7 @@
 
 .toggle {
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--brand-fg);
   background: none;
   border: 0;
@@ -137,26 +137,6 @@
   max-height: 320px;
   overflow: auto;
   border-top: 1px solid var(--line-1);
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font: var(--type-small);
-}
-
-.table th,
-.table td {
-  text-align: left;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--line-1);
-}
-
-.table th {
-  position: sticky;
-  top: 0;
-  background: var(--bg-plane);
-  font-weight: 700;
 }
 
 .empty {

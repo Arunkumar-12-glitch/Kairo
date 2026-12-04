@@ -1,7 +1,7 @@
 .frame {
   container-type: inline-size;
-  --stop: 30px;
-  --track: 8px;
+  --stop: 14px;
+  --track: 2px;
   --stop-fill: var(--bg-surface);
   --text-1: var(--fg-1);
   --text-2: var(--fg-2);
@@ -9,16 +9,6 @@
   --cause-text: var(--cause-fg);
   --affected-text: var(--affected-fg);
   --hidden-line: var(--line-strong);
-}
-
-.field {
-  --stop-fill: var(--field);
-  --text-1: var(--field-ink);
-  --text-2: var(--field-dim);
-  --text-3: var(--field-dim);
-  --cause-text: oklch(0.82 0.11 30);
-  --affected-text: oklch(0.86 0.12 80);
-  --hidden-line: var(--field-dim);
 }
 
 .route {
@@ -59,7 +49,7 @@
 
 .hidden .track,
 .station:has(+ .hidden) .track {
-  background: repeating-linear-gradient(90deg, var(--hidden-line) 0 8px, transparent 8px 14px);
+  background: repeating-linear-gradient(90deg, var(--hidden-line) 0 4px, transparent 4px 8px);
 }
 
 .stop {
@@ -68,14 +58,14 @@
   width: var(--stop);
   height: var(--stop);
   border-radius: 50%;
-  border: 7px solid var(--affected-line);
+  border: 2px solid var(--affected-line);
   background: var(--stop-fill);
 }
 
 .cause .stop {
   border-color: var(--cause-line);
   background: var(--cause-line);
-  box-shadow: inset 0 0 0 5px var(--stop-fill);
+  box-shadow: inset 0 0 0 2px var(--stop-fill);
 }
 
 .noticed .stop {
@@ -83,23 +73,21 @@
 }
 
 .hidden .stop {
-  border: 3px dashed var(--hidden-line);
+  border: 2px dashed var(--hidden-line);
 }
 
 .text {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .when {
-  font: var(--type-small);
-  font-weight: 600;
+  font: var(--type-label);
+  font-weight: 400;
   color: var(--text-3);
 }
 
 .metric {
-  font: var(--type-heading);
-  font-stretch: var(--stretch-heading);
-  letter-spacing: var(--track-heading);
+  font: var(--type-body-strong);
   color: var(--text-1);
 }
 
@@ -115,10 +103,7 @@
 
 .change {
   font: var(--type-figure-m);
-  font-size: 1.375rem;
-  line-height: 1.75rem;
-  font-stretch: var(--stretch-figure);
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
   color: var(--affected-text);
 }
 
@@ -158,7 +143,7 @@
 
   .hidden .track,
   .station:has(+ .hidden) .track {
-    background: repeating-linear-gradient(180deg, var(--hidden-line) 0 8px, transparent 8px 14px);
+    background: repeating-linear-gradient(180deg, var(--hidden-line) 0 4px, transparent 4px 8px);
   }
 
   .text {

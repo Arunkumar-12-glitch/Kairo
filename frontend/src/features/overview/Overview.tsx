@@ -1,21 +1,118 @@
+// Overview: is anything wrong right now, and where? (frontend-architecture.md §2)
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { api, call } from '../api/client'
-import { type Department, type Summary, departmentsQuery, problemsQuery, summaryQuery } from '../api/queries'
-import { can, useSession } from '../api/session'
-import { ProblemList } from '../domain/ProblemList'
-import { Strip } from '../domain/Strip'
-import { Trace } from '../domain/Trace'
-import { EXAMPLE_TRACE } from '../domain/exampleTrace'
-import { formatChange, formatMoney, formatValue, plural } from '../domain/format'
-import { FieldHeader, Icon, PageBody, Section, Skeleton } from '../ui'
+import { api, call } from '../../api/client'
+import { type Department, type Summary, departmentsQuery, problemsQuery, summaryQuery } from '../../api/queries'
+import { can, useSession } from '../../api/session'
+import { formatChange, formatMoney, plural } from '../../lib/format'
+import { ProblemList } from '../problems/ProblemList'
+import { Trace } from '../problems/Trace'
+import {
+  Icon, type Kpi, KpiRow, ScopeNote, PageBody, PageHeader, Panel, PanelGrid, Skeleton, StatusBadge, type StatusTone, Table,
+} from '../../ui'
+import { GLOSSARY } from '../../lib/glossary'
 import styles from './Overview.module.css'
 
-function greeting(now: Date): string {
-  const h = now.getHours()
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+const DEPT_STATUS: Record<Department['status'], [string, StatusTone]> = {
+  cause: ['Cause', 'cause'],
+  affected: ['Affected', 'affected'],
+  healthy: ['Normal', 'good'],
+}
+
+function Departments({ departments }: { departments: Department[] }) {
+  return (
+    <Table>
+      <thead>
+        <tr><th scope="col">Department</th><th scope="col" className={styles.right}>In range</th><th scope="col" className={styles.right}>Status</th></tr>
+      </thead>
+      <tbody>
+        {departments.map((d) => {
+          const normal = d.metrics.filter((m) => m.status === 'normal').length
+          const [label, tone] = DEPT_STATUS[d.status]
+          return (
+            <tr key={d.unit_id}>
+              <td>
+                <span className={styles.deptName}>{d.name}</span>
+                {d.lead && <span className={styles.deptLead}>{d.lead.name}</span>}
+              </td>
+              <td className={`num ${styles.right}`}>{normal} of {d.metrics.length}</td>
+              <td className={styles.right}><StatusBadge tone={tone}>{label}</StatusBadge></td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </Table>
+  )
+}
+
+function TopProblem({ top }: { top: NonNullable<Summary['top']> }) {
+  const cause = top.cause?.visible ? `${top.cause.name} in ${top.cause.unit_name}` : top.cause?.unit_name
+  return (
+    <Panel id="top" title="Most urgent problem" help={GLOSSARY.cause} meta={<Link to="/problems/$id" params={{ id: top.id }}>Open problem #{top.number}</Link>}>
+      <div className={styles.top}>
+        <p className={styles.topTitle}>{top.title}</p>
+        <p className={styles.topMeta}>
+          {cause && <>Started with {cause}</>}
+          {cause && top.owner?.name && ' · '}
+          {top.owner?.name && <>Owner {top.owner.name}</>}
+        </p>
+        {top.trace.length > 1 && (
+          <div className={styles.trace}>
+            <Trace steps={top.trace.map((st) => ({ ...st, change: st.change ?? undefined, when: st.when ?? undefined }))}
+              label={`How problem ${top.number} travelled`} />
+          </div>
+        )}
+      </div>
+    </Panel>
+  )
+}
+
+function Live({ summary }: { summary: Summary }) {
+  const session = useSession()
+  const departments = useQuery(departmentsQuery)
+  const active = useQuery(problemsQuery('active'))
+  const [wall] = useState(() => new Date())
+  const now = summary.data_at ? new Date(summary.data_at) : wall
+  const kpis: Kpi[] = [
+    { label: 'Open problems', value: String(summary.open_count), help: GLOSSARY.problem },
+    { label: 'Waiting on you', value: String(summary.needs_you_count), help: GLOSSARY.waitingOnYou },
+    { label: 'Metrics in normal range', value: `${summary.metrics_normal} / ${summary.metrics_watched}`, help: GLOSSARY.normalRange },
+  ]
+  if (summary.money) {
+    kpis.push({
+      label: `${summary.money.name}, last 24 h`,
+      value: formatMoney(summary.money.value_24h, session.tenant.currency),
+      change: summary.money.change_pct !== null ? formatChange(summary.money.change_pct) : undefined,
+    })
+  }
+  return (
+    <>
+      <PageHeader
+        title="Overview"
+        scope={<ScopeNote scope={session.scope} explain={GLOSSARY.scope} />}
+        description={`Data up to ${now.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}
+      />
+      <PageBody>
+        <KpiRow items={kpis} label="Key figures" />
+        {summary.top && summary.open_count > 0 && <TopProblem top={summary.top} />}
+        <PanelGrid layout="wide">
+          <Panel id="problems" title="Open problems" body="flush"
+            meta={<Link to="/problems">{summary.open_count > 0 ? `View all ${plural(summary.open_count, 'problem')}` : 'View history'}</Link>}>
+            {active.data
+              ? <ProblemList rows={active.data.slice(0, 6)} now={now} empty="No open problems. A problem appears here when a metric leaves its normal range." />
+              : <div className={styles.loading}><Skeleton height={20} width="70%" /><Skeleton height={20} width="55%" /></div>}
+          </Panel>
+          <Panel id="departments" title="Departments" body="flush" meta={<Link to="/map">Cause map</Link>}>
+            {departments.data
+              ? <Departments departments={departments.data} />
+              : <div className={styles.loading}><Skeleton height={20} /><Skeleton height={20} /><Skeleton height={20} /></div>}
+          </Panel>
+        </PanelGrid>
+      </PageBody>
+    </>
+  )
 }
 
 interface Step {
@@ -23,177 +120,47 @@ interface Step {
   title: string
   detail: string
   done: boolean
-}
-
-function SetupSteps({ departments }: { departments: number | undefined }) {
-  const steps: Step[] = [
-    { key: 'departments', title: 'Add departments', done: (departments ?? 0) > 1,
-      detail: 'Mirror how the company is organised, so each problem reaches the team that owns it.' },
-    { key: 'data', title: 'Add data', done: false,
-      detail: "Import a CSV or connect a source. Kairo learns each metric's normal range from its history." },
-    { key: 'connections', title: 'Confirm connections', done: false,
-      detail: 'Kairo suggests which metrics drive others; the leads of both departments confirm each one.' },
-    { key: 'people', title: 'Invite people', done: false,
-      detail: 'Give each person a role in their department. They see only what that role allows.' },
-    { key: 'branding', title: 'Set your branding', done: false,
-      detail: 'Your logo and colour replace the defaults everywhere, including this band.' },
-  ]
-  const done = steps.filter((st) => st.done).length
-  return (
-    <Section id="setup" title="Getting started" meta={<><span className="num">{done}</span> of <span className="num">{steps.length}</span> done</>}>
-      {departments === undefined ? (
-        <div className={styles.loading} aria-busy="true">
-          <Skeleton height={22} width="45%" /><Skeleton height={22} width="55%" /><Skeleton height={22} width="40%" />
-        </div>
-      ) : (
-        <ol className={styles.steps}>
-          {steps.map((st, i) => (
-            <li key={st.key} className={`${styles.step} ${st.done ? styles.done : ''}`}>
-              <span className={`num ${styles.n}`} aria-hidden="true">
-                {st.done ? <Icon name="check" size={22} /> : String(i + 1).padStart(2, '0')}
-              </span>
-              <div>
-                <p className={styles.title}>
-                  {st.title}
-                  {st.done && <span className="visually-hidden"> (done)</span>}
-                </p>
-                <p className={styles.detail}>{st.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-    </Section>
-  )
-}
-
-function Departments({ departments }: { departments: Department[] }) {
-  return (
-    <ul role="list" className={styles.depts}>
-      {departments.map((d) => (
-        <li key={d.unit_id} className={`${styles.dept} ${styles[d.status]}`}>
-          <div className={styles.deptHead}>
-            <h3 className={styles.deptName}>{d.name}</h3>
-            <span className={styles.deptStatus}>
-              {d.status === 'cause' ? 'A problem started here' : d.status === 'affected' ? 'Affected' : 'Normal'}
-            </span>
-          </div>
-          {d.lead && <p className={styles.deptLead}>Lead: {d.lead.name}</p>}
-          <ul role="list" className={styles.metrics}>
-            {d.metrics.map((m) => (
-              <li key={m.metric_id} className={styles.metric}>
-                <div className={styles.metricText}>
-                  <Link to="/data/metrics/$id" params={{ id: m.metric_id }} className={styles.metricName}>{m.name}</Link>
-                  <span className={`num ${styles.metricValue}`}>{formatValue(m.value, m.unit)}</span>
-                  {m.change_pct !== null && (
-                    <span className={`num ${styles.metricChange}`}>{formatChange(m.change_pct)} vs normal</span>
-                  )}
-                </div>
-                <Strip points={m.points} low={m.low} high={m.high} onsetIndex={m.onset_index} status={m.status}
-                  label={`${m.name}, last 48 readings${m.status === 'normal' ? ', within normal range' : ', outside normal range'}`} />
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function headline(summary: Summary, company: string): string {
-  if (summary.top && summary.open_count > 0) return summary.top.title
-  if (summary.metrics_watched === 0) return `${company} is set up. Next, tell Kairo what to watch.`
-  return `Nothing is out of the ordinary in ${company}.`
-}
-
-function Live({ summary }: { summary: Summary }) {
-  const session = useSession()
-  const departments = useQuery(departmentsQuery)
-  const active = useQuery(problemsQuery('active'))
-  const top = summary.top
-  const [wall] = useState(() => new Date())
-  const now = summary.data_at ? new Date(summary.data_at) : wall
-  const stats = [
-    { label: 'Open problems', value: String(summary.open_count) },
-    { label: 'Waiting on you', value: String(summary.needs_you_count) },
-    { label: 'Metrics in normal range', value: `${summary.metrics_normal} of ${summary.metrics_watched}` },
-  ]
-  if (summary.money) {
-    stats.push({ label: `${summary.money.name}, last 24 h`, value: formatMoney(summary.money.value_24h, session.tenant.currency),
-      change: summary.money.change_pct !== null ? formatChange(summary.money.change_pct) : undefined } as typeof stats[0])
-  }
-  const firstName = session.user.name.trim().split(/\s+/)[0]
-  return (
-    <>
-      <FieldHeader
-        size="headline"
-        context={`${greeting(wall)}, ${firstName} · data to ${now.toLocaleString(undefined, { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`}
-        title={headline(summary, session.branding.display_name)}
-        description={top
-          ? <>{top.cause?.visible ? `It started with ${top.cause.name} in ${top.cause.unit_name}.` : top.cause ? `It started in ${top.cause.unit_name}.` : ''}{' '}
-              {top.owner?.name ? `${top.owner.name} owns it.` : ''}{' '}
-              <Link to="/problems/$id" params={{ id: top.id }}>Open problem #{top.number}</Link></>
-          : 'Kairo checks every metric against its normal range as readings arrive, and traces any change back to where it started.'}
-        stats={stats}
-      >
-        {top && top.trace.length > 1 && (
-          <Trace steps={top.trace.map((st) => ({ ...st, change: st.change ?? undefined, when: st.when ?? undefined }))}
-            tone="field" label={`How problem ${top.number} travelled`} />
-        )}
-      </FieldHeader>
-      <PageBody>
-        <div className={styles.cols}>
-          <Section id="problems" title="Open problems"
-            meta={<Link to="/problems">{summary.open_count > 0 ? `All ${plural(summary.open_count, 'problem')}` : 'History'}</Link>}>
-            {active.data
-              ? <ProblemList rows={active.data.slice(0, 6)} now={now} empty="No open problems. Kairo will add one here the moment a metric leaves its normal range and the cause is traced." />
-              : <div className={styles.loading}><Skeleton height={22} width="70%" /><Skeleton height={22} width="55%" /></div>}
-          </Section>
-          <Section id="departments" title="Departments" meta={<Link to="/map">Cause map</Link>}>
-            {departments.data
-              ? <Departments departments={departments.data} />
-              : <div className={styles.loading}><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></div>}
-          </Section>
-        </div>
-      </PageBody>
-    </>
-  )
+  to?: string
 }
 
 function Setup() {
   const session = useSession()
   const units = useQuery({ queryKey: ['org-units'], queryFn: () => call(api.GET('/api/v1/org-units')) })
-  const [now] = useState(() => new Date()) // fixed for the visit; the greeting need not tick
-  const firstName = session.user.name.trim().split(/\s+/)[0]
-  const company = session.branding.display_name
   const isAdmin = can(session, 'members.manage')
-  const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
-
+  const steps: Step[] = [
+    { key: 'departments', title: 'Add departments', to: '/people/departments', done: (units.data?.length ?? 0) > 1,
+      detail: 'Mirror how the company is organised, so each problem reaches the team that owns it.' },
+    { key: 'data', title: 'Add data', to: '/data', done: false,
+      detail: "Import a CSV or connect a source. Kairo learns each metric's normal range from its history." },
+    { key: 'people', title: 'Invite people', to: '/people', done: false,
+      detail: 'Give each person a role in their department. They see only what that role allows.' },
+  ]
   return (
     <>
-      <FieldHeader
-        size="headline"
-        context={`${greeting(now)}, ${firstName} · ${date}`}
-        title={isAdmin ? `${company} is set up. Next, tell Kairo what to watch.` : `Nothing needs you in ${company}.`}
-        description={isAdmin
-          ? 'Once Kairo has departments and data, this page shows what changed, why, and who should act.'
-          : undefined}
-      />
+      <PageHeader title="Overview" description="Once Kairo has departments and data, this page shows what changed, why, and who should act." />
       <PageBody>
-        {isAdmin && (
-          <div className={styles.cols}>
-            <SetupSteps departments={units.data?.length} />
-            <Section id="preview" title="What this page will show">
-              <p className={styles.previewLead}>
-                When a number moves outside its normal range, Kairo traces it back to where it started and shows
-                the route here, with the team that owns the cause.
-              </p>
-              <figure className={styles.preview}>
-                <figcaption className={styles.caption}>Example: why repeat orders fell</figcaption>
-                <Trace steps={EXAMPLE_TRACE} label="Example trace from carrier delay to repeat orders" />
-              </figure>
-            </Section>
-          </div>
+        {isAdmin ? (
+          <Panel id="setup" title="Set up your company" body="flush"
+            meta={<><span className="num">{steps.filter((s) => s.done).length}</span> of <span className="num">{steps.length}</span> done</>}>
+            <ol className={styles.steps}>
+              {steps.map((st) => (
+                <li key={st.key} className={styles.step}>
+                  <span className={`${styles.check} ${st.done ? styles.done : ''}`} aria-hidden="true">
+                    {st.done && <Icon name="check" size={14} />}
+                  </span>
+                  <div className={styles.stepText}>
+                    <p className={styles.stepTitle}>{st.title}{st.done && <span className="visually-hidden"> (done)</span>}</p>
+                    <p className={styles.stepDetail}>{st.detail}</p>
+                  </div>
+                  {st.to && !st.done && <Link to={st.to} className={styles.stepLink}>Start</Link>}
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        ) : (
+          <Panel id="empty" title="Nothing to show yet">
+            <p className={styles.muted}>Your administrator hasn't added data yet. This page fills in once they do.</p>
+          </Panel>
         )}
       </PageBody>
     </>
@@ -205,8 +172,8 @@ export function Overview() {
   if (!summary.data) {
     return (
       <>
-        <FieldHeader size="headline" title={<Skeleton height={48} width="60%" />} />
-        <PageBody><div className={styles.loading}><Skeleton height={22} width="45%" /><Skeleton height={22} width="55%" /></div></PageBody>
+        <PageHeader title="Overview" />
+        <PageBody><Skeleton height={88} /><Skeleton height={240} /></PageBody>
       </>
     )
   }

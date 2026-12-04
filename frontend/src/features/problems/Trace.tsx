@@ -25,13 +25,11 @@ const ROLE_LABEL: Record<TraceRole, string> = {
 interface Props {
   steps: TraceStep[]
   label: string
-  /** "field" draws the route on the company-colour band. */
-  tone?: 'page' | 'field'
 }
 
-export function Trace({ steps, label, tone = 'page' }: Props) {
+export function Trace({ steps, label }: Props) {
   return (
-    <div className={`${styles.frame} ${tone === 'field' ? styles.field : ''}`}>
+    <div className={styles.frame}>
       <ol className={styles.route} aria-label={label} style={{ ['--stations' as string]: steps.length }}>
         {steps.map((step) => (
           <li key={step.id} className={`${styles.station} ${styles[step.role]}`}>

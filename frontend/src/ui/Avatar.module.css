@@ -3,7 +3,7 @@
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.01em;
   background: oklch(0.92 0.03 var(--avatar-h));
   color: oklch(0.35 0.06 var(--avatar-h));

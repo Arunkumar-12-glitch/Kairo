@@ -1,0 +1,33 @@
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tab {
+  font: var(--type-body-strong);
+  color: var(--fg-2);
+  text-decoration: none;
+  padding: var(--space-3) 0 var(--space-4);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.tab:hover {
+  color: var(--fg-1);
+}
+
+.tab[aria-current='page'] {
+  color: var(--fg-1);
+  border-bottom-color: var(--brand-bg);
+}
+
+.meta {
+  font: var(--type-small);
+  color: var(--fg-3);
+}

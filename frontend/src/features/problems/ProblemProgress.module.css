@@ -1,0 +1,78 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-right: var(--space-3);
+}
+
+/* The line to the next step. */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  right: 2px;
+  height: 2px;
+  background: var(--line-2);
+}
+
+.steps li.done::after {
+  background: var(--brand-bg);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+  background: var(--bg-surface);
+}
+
+.done .dot {
+  border-color: var(--brand-bg);
+  background: var(--brand-bg);
+}
+
+.current .dot {
+  border-color: var(--brand-bg);
+  box-shadow: 0 0 0 3px var(--brand-subtle);
+}
+
+.label {
+  font: var(--type-small);
+  color: var(--fg-3);
+}
+
+.done .label {
+  color: var(--fg-2);
+}
+
+.current .label {
+  color: var(--fg-1);
+  font-weight: 500;
+}
+
+.next {
+  font: var(--type-small);
+  color: var(--fg-2);
+}
+
+.next strong {
+  font-weight: 500;
+  color: var(--fg-1);
+}

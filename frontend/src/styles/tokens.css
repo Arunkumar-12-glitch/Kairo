@@ -1,12 +1,13 @@
 /* Kairo design tokens (docs/design/design-system.md §3). Components use semantic tokens only.
-   Brand and band tokens (--brand-*, --fg-on-brand, --focus-ring, --field*) are written at runtime from the
-   tenant seed (src/theme/brand.ts); the values here are the cobalt default so the first paint is correct. */
+   Brand tokens (--brand-*, --fg-on-brand, --focus-ring) are written at runtime from the tenant seed
+   (src/theme/brand.ts); the values here are the cobalt default so the first paint is correct.
+   Layout and type rules: docs/design/frontend-architecture.md. */
 
 :root {
   color-scheme: light;
 
   /* backgrounds */
-  --bg-plane: oklch(0.972 0.002 250);
+  --bg-plane: oklch(0.975 0.003 250);
   --bg-surface: oklch(1 0 0);
   --bg-sunken: oklch(0.955 0.003 250);
   --bg-hover: oklch(0.945 0.004 250);
@@ -32,12 +33,6 @@
   --brand-subtle: oklch(0.95 0.02 268);
   --fg-on-brand: oklch(1 0 0);
   --focus-ring: oklch(0.49 0.17 268);
-  --field: oklch(0.36 0.12 268);
-  --field-ink: oklch(0.97 0.02 268);
-  --field-dim: oklch(0.82 0.05 268);
-  --field-line: oklch(1 0 0 / 0.16);
-  --field-hover: oklch(1 0 0 / 0.08);
-  --rule-section: 3px solid var(--fg-1);
 
   /* status: fixed, never themed. bg = tint, fg = text (>= 4.5:1), line = marks (>= 3:1) */
   --cause-bg: oklch(0.96 0.025 25);
@@ -52,25 +47,16 @@
   --sandbox-bg: oklch(0.94 0.006 250);
   --sandbox-fg: oklch(0.32 0.015 250);
 
-  /* type: Archivo, one family; width (font-stretch) carries the hierarchy as much as weight */
-  --font: 'Archivo Variable', system-ui, sans-serif;
-  --type-headline: 800 clamp(2rem, 1.1rem + 2.6vw, 3.125rem)/1.04 var(--font);
-  --type-title: 800 1.75rem/2.05rem var(--font);
-  --type-heading: 780 1.1875rem/1.4rem var(--font);
-  --type-label: 800 0.8125rem/1.1rem var(--font);
-  --type-body: 420 0.9375rem/1.375rem var(--font);
-  --type-body-strong: 650 0.9375rem/1.375rem var(--font);
-  --type-small: 500 0.8125rem/1.125rem var(--font);
-  --type-figure-l: 800 1.75rem/2rem var(--font);
-  --type-figure-m: 800 1.125rem/1.4rem var(--font);
-  --stretch-headline: 116%;
-  --stretch-title: 112%;
-  --stretch-heading: 106%;
-  --stretch-label: 125%;
-  --stretch-figure: 108%;
-  --track-headline: -0.03em;
-  --track-title: -0.02em;
-  --track-heading: -0.012em;
+  /* type: Inter, weights 400-600 only; hierarchy comes from size (frontend-architecture.md §4) */
+  --font: 'Inter Variable', system-ui, sans-serif;
+  --type-title: 600 1.5rem/2rem var(--font);
+  --type-figure-l: 600 1.75rem/2.125rem var(--font);
+  --type-heading: 600 0.9375rem/1.375rem var(--font);
+  --type-figure-m: 600 1rem/1.375rem var(--font);
+  --type-body-strong: 500 0.875rem/1.25rem var(--font);
+  --type-body: 400 0.875rem/1.25rem var(--font);
+  --type-small: 400 0.8125rem/1.125rem var(--font);
+  --type-label: 500 0.75rem/1rem var(--font);
 
   /* space */
   --space-1: 2px;
@@ -91,13 +77,14 @@
   --block-pad: var(--space-5);
   --radius-s: 4px;
   --radius-m: 6px;
-  --radius-l: 10px;
+  --radius-l: 8px;
   --shadow-overlay: 0 1px 2px oklch(0.2 0.02 250 / 0.08), 0 8px 24px oklch(0.2 0.02 250 / 0.12);
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
   --dur-open: 200ms;
-  --gutter: clamp(16px, 4vw, 48px);
-  --content-max: 1280px;
+  --gutter: clamp(16px, 3vw, 32px);
+  --content-max: 1200px;
+  --sidebar-w: 240px;
 }
 
 :root[data-color-mode='dark'] {
@@ -107,8 +94,6 @@
   --bg-sunken: oklch(0.165 0.008 250);
   --bg-hover: oklch(0.26 0.01 250);
   --bg-inverse: oklch(0.93 0.006 250);
-  --field-line: oklch(1 0 0 / 0.14);
-  --rule-section: 3px solid var(--line-strong);
   --fg-1: oklch(0.93 0.006 250);
   --fg-2: oklch(0.8 0.01 250);
   --fg-3: oklch(0.7 0.012 250);
